@@ -3,70 +3,84 @@ const numberPad = document.getElementById("numberPad");
 let selectedCell = null;
 let notesMode = false;
 let undoHistory = [];
+let currentSolution = null;
+
+const PUZZLE_ENDPOINT = "api/puzzle";
+const FETCH_TIMEOUT_MS = 6000;
+const GRID_PATTERN = /^[0-9]{81}$/;
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("service-worker.js")
-    .then(() => console.log("Service Worker Registered"));
+    navigator.serviceWorker.register("service-worker.js")
+        .catch(err => console.warn("Service worker registration failed:", err));
 }
 
-// Show game and fetch a new puzzle
-function startGame() {
-    document.getElementById('mainMenu').classList.add('hidden');
-    document.getElementById('gameScreen').classList.remove('hidden');
-    newGame();
-}
+document.getElementById("startBtn").addEventListener("click", startGame);
 
-// Button handler
-function newGame() {
-    console.log("Starting new game...");
-    const button = document.querySelector('.btn-primary');
-    const originalText = button.textContent;
-    button.textContent = 'Loading...';
-    button.disabled = true;
+// Show game screen and load a new puzzle
+async function startGame() {
+    const startBtn = document.getElementById("startBtn");
+    startBtn.disabled = true;
 
-    fetchSudoku().finally(() => {
-        button.textContent = originalText;
-        button.disabled = false;
-    });
-}
+    document.getElementById("mainMenu").classList.add("hidden");
+    document.getElementById("gameScreen").classList.remove("hidden");
+    gridElement.innerHTML = "";
+    setStatus("Loading puzzle…", "loading");
 
-// Fetch Sudoku from API
-async function fetchSudoku() {
-    console.log("Fetching new Sudoku...");
-    try {
-        const difficulty = document.getElementById('difficulty').value;
-        const response = await fetch("https://cors-anywhere.herokuapp.com/https://you-do-sudoku-api.vercel.app/api", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "x-api-key": "LLKj5Xsm0iQqaTHxWVvUZv2TO9z2jZep6v0V5Pu_tG4"
-            },
-            body: JSON.stringify({
-                difficulty: difficulty
-            })
-        });
+    const difficulty = document.getElementById("difficulty").value;
+    const { puzzle, solution, source } = await loadPuzzle(difficulty);
 
-        if (!response.ok) {
-            throw new Error(`Error: ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        console.log("API response:", data);
-
-        // Adjust depending on API structure
-        let puzzleString = data.puzzle || data.board || data;
-
-        if (Array.isArray(puzzleString)) {
-            renderGrid(puzzleString);
-        } else {
-            const grid = stringToGrid(puzzleString);
-            renderGrid(grid);
-        }
-    } catch (err) {
-        console.error("API failed, using fallback:", err);
-        fallbackGame();
+    currentSolution = solution;
+    renderGrid(stringToGrid(puzzle));
+    if (source === "fallback") {
+        setStatus("Couldn't reach the puzzle service – playing a built-in puzzle.", "notice");
+    } else {
+        setStatus("");
     }
+    startBtn.disabled = false;
+}
+
+function setStatus(message, kind = "") {
+    const statusEl = document.getElementById("status");
+    statusEl.textContent = message;
+    statusEl.className = `status ${kind}`;
+    statusEl.classList.toggle("hidden", !message);
+}
+
+// Try the puzzle service first; fall back to a built-in puzzle if it fails
+async function loadPuzzle(difficulty) {
+    try {
+        const data = await fetchPuzzle(difficulty);
+        return { ...data, source: "api" };
+    } catch (err) {
+        console.warn("Puzzle service failed, using built-in puzzle:", err);
+        return { ...fallbackPuzzle(difficulty), source: "fallback" };
+    }
+}
+
+async function fetchPuzzle(difficulty) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+        const response = await fetch(`${PUZZLE_ENDPOINT}?difficulty=${encodeURIComponent(difficulty)}`, {
+            signal: controller.signal,
+            cache: "no-store"
+        });
+        if (!response.ok) {
+            throw new Error(`Puzzle service responded ${response.status}`);
+        }
+        const data = await response.json();
+        if (!GRID_PATTERN.test(data.puzzle) || !GRID_PATTERN.test(data.solution)) {
+            throw new Error("Puzzle service returned an unexpected format");
+        }
+        return { puzzle: data.puzzle, solution: data.solution };
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function fallbackPuzzle(difficulty) {
+    const pool = FALLBACK_PUZZLES[difficulty] || FALLBACK_PUZZLES.medium;
+    return pool[Math.floor(Math.random() * pool.length)];
 }
 
 // Convert string → 2D grid

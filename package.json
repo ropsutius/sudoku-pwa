@@ -1,0 +1,8 @@
+{
+  "name": "sudoku-pwa",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,7 +1,11 @@
+### Upstream API (key read from .env, never committed)
 POST https://you-do-sudoku-api.vercel.app/api HTTP/1.1
 content-type: application/json
-x-api-key: LLKj5Xsm0iQqaTHxWVvUZv2TO9z2jZep6v0V5Pu_tG4
+x-api-key: {{$dotenv SUDOKU_API_KEY}}
 
 {
   "difficulty": "medium"
 }
+
+### Local proxy function (run `vercel dev` first)
+GET http://localhost:3000/api/puzzle?difficulty=medium HTTP/1.1
