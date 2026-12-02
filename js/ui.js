@@ -1,5 +1,5 @@
 // DOM layer: builds the board once and re-renders it from game state. Holds no game state itself.
-import { CELL_COUNT, rowOf, colOf, hasNote } from "./game.js";
+import { CELL_COUNT, rowOf, colOf, hasNote, findConflicts } from "./game.js";
 
 const $ = id => document.getElementById(id);
 
@@ -7,13 +7,22 @@ const elements = {
     mainMenu: $("mainMenu"),
     gameScreen: $("gameScreen"),
     startBtn: $("startBtn"),
+    continueBtn: $("continueBtn"),
     difficulty: $("difficulty"),
+    menuBtn: $("menuBtn"),
+    difficultyLabel: $("difficultyLabel"),
     status: $("status"),
     grid: $("grid"),
     numberPad: $("numberPad"),
     undoBtn: $("undoBtn"),
-    notesBtn: $("notesBtn")
+    notesBtn: $("notesBtn"),
+    winOverlay: $("winOverlay"),
+    winDetail: $("winDetail"),
+    winNewGameBtn: $("winNewGameBtn"),
+    winMenuBtn: $("winMenuBtn")
 };
+
+const DIFFICULTY_NAMES = { easy: "Easy", medium: "Medium", hard: "Hard" };
 
 /** Per-cell DOM references, indexed 0-80. */
 const cells = [];
@@ -44,27 +53,74 @@ function buildGrid() {
     }
 }
 
+const PAD_ACTIONS = {
+    undo: { type: "undo" },
+    notes: { type: "notes" },
+    "": { type: "clear" }
+};
+
+const MOVES = {
+    ArrowUp: [-1, 0],
+    ArrowDown: [1, 0],
+    ArrowLeft: [0, -1],
+    ArrowRight: [0, 1]
+};
+
+/** Translate a keydown event into a game action, or null if the key isn't a game key. */
+function keyToAction(event) {
+    const { key } = event;
+    const mod = event.ctrlKey || event.metaKey;
+
+    if (mod && !event.altKey && key.toLowerCase() === "z") return { type: "undo" };
+    if (mod || event.altKey) return null;
+
+    if (/^[1-9]$/.test(key)) return { type: "digit", digit: Number(key) };
+    if (key === "0" || key === "Backspace" || key === "Delete") return { type: "clear" };
+    if (key === "n" || key === "N") return { type: "notes" };
+    if (key === "Escape") return { type: "select", index: null };
+    if (MOVES[key]) return { type: "move", dRow: MOVES[key][0], dCol: MOVES[key][1] };
+    return null;
+}
+
+const isGameActive = () =>
+    !elements.gameScreen.classList.contains("hidden") && elements.winOverlay.classList.contains("hidden");
+
 /**
  * Wire up DOM events. Handlers receive plain values, never DOM nodes:
- *   onStart()             – Start Game pressed
- *   onSelectCell(index)   – a cell was clicked
- *   onPad(action)         – "undo" | "notes" | "clear" | digit 1-9
+ *   onNewGame()      – menu "New Game"
+ *   onContinue()     – menu "Continue"
+ *   onMenu()         – back to the menu (game bar or win overlay)
+ *   onPlayAgain()    – win overlay "New Game"
+ *   onAction(action) – a game action: { type: "select" | "move" | "digit" | "clear" | "undo" | "notes", ... }
  */
-export function initUI({ onStart, onSelectCell, onPad }) {
+export function initUI({ onNewGame, onContinue, onMenu, onPlayAgain, onAction }) {
     buildGrid();
 
-    elements.startBtn.addEventListener("click", onStart);
+    elements.startBtn.addEventListener("click", onNewGame);
+    elements.continueBtn.addEventListener("click", onContinue);
+    elements.menuBtn.addEventListener("click", onMenu);
+    elements.winMenuBtn.addEventListener("click", onMenu);
+    elements.winNewGameBtn.addEventListener("click", onPlayAgain);
 
     elements.grid.addEventListener("click", event => {
         const cell = event.target.closest(".cell");
-        if (cell) onSelectCell(Number(cell.dataset.index));
+        if (cell) onAction({ type: "select", index: Number(cell.dataset.index) });
     });
 
     elements.numberPad.addEventListener("click", event => {
         const btn = event.target.closest(".pad-btn");
         if (!btn || btn.disabled) return;
         const value = btn.dataset.value;
-        onPad(/^[1-9]$/.test(value) ? Number(value) : value);
+        onAction(/^[1-9]$/.test(value) ? { type: "digit", digit: Number(value) } : PAD_ACTIONS[value]);
+    });
+
+    document.addEventListener("keydown", event => {
+        if (!isGameActive()) return;
+        if (event.target instanceof Element && event.target.closest("select, input, textarea")) return;
+        const action = keyToAction(event);
+        if (!action) return;
+        event.preventDefault(); // stop arrows scrolling / Backspace navigating
+        onAction(action);
     });
 }
 
@@ -72,13 +128,22 @@ export function getDifficulty() {
     return elements.difficulty.value;
 }
 
+export function showMenu({ canContinue }) {
+    elements.continueBtn.classList.toggle("hidden", !canContinue);
+    elements.gameScreen.classList.add("hidden");
+    elements.mainMenu.classList.remove("hidden");
+}
+
 export function showGameScreen() {
     elements.mainMenu.classList.add("hidden");
     elements.gameScreen.classList.remove("hidden");
 }
 
-export function setStartEnabled(enabled) {
+export function setMenuEnabled(enabled) {
     elements.startBtn.disabled = !enabled;
+    elements.continueBtn.disabled = !enabled;
+    elements.winNewGameBtn.disabled = !enabled;
+    elements.menuBtn.disabled = !enabled;
 }
 
 export function setStatus(message, kind = "") {
@@ -90,12 +155,15 @@ export function setStatus(message, kind = "") {
 /** Show or hide the board (hidden while a puzzle is loading). */
 export function setBoardVisible(visible) {
     elements.grid.classList.toggle("hidden", !visible);
+    if (!visible) elements.winOverlay.classList.add("hidden");
 }
 
 export function render(state) {
     const sel = state.selected;
     const selRow = sel === null ? -1 : rowOf(sel);
     const selCol = sel === null ? -1 : colOf(sel);
+    const selValue = sel === null ? 0 : state.values[sel];
+    const conflicts = findConflicts(state.values);
 
     cells.forEach(({ el, main, noteSpans }, i) => {
         const value = state.values[i];
@@ -105,6 +173,8 @@ export function render(state) {
         el.classList.toggle("selected", i === sel);
         el.classList.toggle("row-highlight", i !== sel && rowOf(i) === selRow);
         el.classList.toggle("col-highlight", i !== sel && colOf(i) === selCol);
+        el.classList.toggle("same-value", i !== sel && selValue !== 0 && value === selValue);
+        el.classList.toggle("conflict", conflicts.has(i));
 
         const mask = value ? 0 : state.notes[i];
         noteSpans.forEach((span, k) => {
@@ -112,7 +182,17 @@ export function render(state) {
         });
     });
 
-    elements.undoBtn.disabled = state.history.length === 0;
+    // Keep keyboard focus on the selected cell when the selection moves via arrow keys.
+    if (sel !== null && document.activeElement?.classList.contains("cell") && document.activeElement !== cells[sel].el) {
+        cells[sel].el.focus();
+    }
+
+    elements.difficultyLabel.textContent = DIFFICULTY_NAMES[state.difficulty] ?? "";
+    elements.undoBtn.disabled = state.won || state.history.length === 0;
     elements.notesBtn.classList.toggle("active", state.notesMode);
     elements.notesBtn.setAttribute("aria-pressed", String(state.notesMode));
+
+    elements.grid.classList.toggle("solved", state.won);
+    elements.winDetail.textContent = `${DIFFICULTY_NAMES[state.difficulty] ?? ""} puzzle complete`;
+    elements.winOverlay.classList.toggle("hidden", !state.won);
 }
