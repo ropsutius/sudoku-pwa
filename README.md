@@ -5,7 +5,7 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 ## Features
 - **Three difficulty levels**: Easy, Medium and Hard
 - **Fresh puzzles** from an external puzzle API, fetched through a small serverless proxy so the API key never reaches the browser
-- **Built-in fallback puzzles** when the puzzle service is unreachable (offline, server down)
+- **Local puzzle generator** as a fallback when the puzzle service is unreachable (offline, server down) – every generated puzzle has exactly one solution
 - **Notes (pencil marks)**, **Clear** and **Undo**
 - **Row/column highlighting** for the selected cell
 - **Installable PWA** with an offline-capable app shell (service worker)
@@ -14,8 +14,13 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 ## Project structure
 | Path | Purpose |
 | --- | --- |
-| `index.html`, `style.css`, `app.js` | The game UI and logic |
-| `fallback-puzzles.js` | Built-in puzzles (each verified to have a unique solution) |
+| `index.html`, `style.css` | Page markup and styles |
+| `js/main.js` | Entry point – holds the single game state and wires everything together |
+| `js/game.js` | Pure game state and Sudoku rules (no DOM): moves, notes, undo, validation |
+| `js/generator.js` | Solver and unique-solution puzzle generator (no DOM) |
+| `js/api.js` | Loads a puzzle from the service, falls back to the generator |
+| `js/ui.js` | DOM layer – builds the board once and renders it from state |
+| `test/` | Unit tests for `game.js` and `generator.js` (`npm test`) |
 | `api/puzzle.js` | Vercel serverless function that calls the puzzle API with the secret key |
 | `service-worker.js` | Caches the app shell; bump `CACHE_VERSION` when shell files change |
 | `manifest.json`, `icons/` | PWA metadata and icons |
@@ -29,7 +34,8 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 
 ### Local development
 - **Full stack:** copy `.env.example` to `.env`, fill in `SUDOKU_API_KEY`, then run `npx vercel dev`.
-- **Frontend only:** `python -m http.server 8123` and open http://localhost:8123. Without the API function the game uses the built-in puzzles.
+- **Frontend only:** `python -m http.server 8123` and open http://localhost:8123. Without the API function the game generates puzzles locally. (ES modules need a server – opening `index.html` as a file won't work.)
+- **Tests:** `npm test` (Node 18+, no dependencies).
 
 `test.http` (VS Code REST Client) reads the key from `.env`, which is git-ignored. Never commit API keys.
 
