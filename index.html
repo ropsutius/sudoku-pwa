@@ -26,13 +26,30 @@
                     <option value="medium" selected>Medium</option>
                     <option value="hard">Hard</option>
                 </select>
-                <button id="startBtn" type="button" class="btn btn-primary">Start Game</button>
+                <div class="menu-buttons">
+                    <button id="continueBtn" type="button" class="btn btn-secondary hidden">Continue</button>
+                    <button id="startBtn" type="button" class="btn btn-primary">New Game</button>
+                </div>
             </div>
         </div>
 
         <div id="gameScreen" class="hidden">
+            <div class="game-bar">
+                <button id="menuBtn" type="button" class="link-btn">‹ Menu</button>
+                <span id="difficultyLabel" class="game-difficulty"></span>
+            </div>
             <div id="status" class="status hidden" role="status" aria-live="polite"></div>
-            <div id="grid"></div>
+            <div class="board">
+                <div id="grid"></div>
+                <div id="winOverlay" class="win-overlay hidden" role="dialog" aria-labelledby="winTitle">
+                    <div class="win-card">
+                        <div id="winTitle" class="win-title">Solved!</div>
+                        <div id="winDetail" class="win-detail"></div>
+                        <button id="winNewGameBtn" type="button" class="btn btn-primary">New Game</button>
+                        <button id="winMenuBtn" type="button" class="btn btn-secondary">Menu</button>
+                    </div>
+                </div>
+            </div>
             <div id="numberPad" class="number-pad">
                 <button id="undoBtn" class="pad-btn function undo" data-value="undo">
                     <img src="icons/undo.png" alt="undo" class="btn-icon">

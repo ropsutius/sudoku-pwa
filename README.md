@@ -7,7 +7,9 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 - **Fresh puzzles** from an external puzzle API, fetched through a small serverless proxy so the API key never reaches the browser
 - **Local puzzle generator** as a fallback when the puzzle service is unreachable (offline, server down) – every generated puzzle has exactly one solution
 - **Notes (pencil marks)**, **Clear** and **Undo**
-- **Row/column highlighting** for the selected cell
+- **Highlighting**: selected row/column, every cell with the same number, and rule conflicts in red
+- **Win detection** with a completion screen, plus Menu / Continue / New Game flow
+- **Keyboard controls** (see below)
 - **Installable PWA** with an offline-capable app shell (service worker)
 - **Mobile-friendly** layout
 
@@ -39,5 +41,15 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 
 `test.http` (VS Code REST Client) reads the key from `.env`, which is git-ignored. Never commit API keys.
 
+## Keyboard controls
+| Key | Action |
+| --- | --- |
+| Arrow keys | Move the selection |
+| 1–9 | Enter a number (or a note in notes mode) |
+| Backspace / Delete / 0 | Clear the cell |
+| N | Toggle notes mode |
+| Ctrl/⌘ + Z | Undo |
+| Esc | Deselect |
+
 ## TODO
-See the roadmap: win condition, conflict highlighting, keyboard controls, saving progress, auto-removing notes, disabling completed numbers.
+Saving progress, auto-removing notes, disabling completed numbers.

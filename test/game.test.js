@@ -29,11 +29,56 @@ test("createGame marks givens", () => {
     assert.equal(s.history.length, 0);
 });
 
-test("given cells cannot be selected or changed", () => {
-    const s = newGame();
-    assert.equal(game.selectCell(s, GIVEN_CELL), s);
-    assert.equal(game.setValue(s, GIVEN_CELL, 1), s);
-    assert.equal(game.clearCell(s, GIVEN_CELL), s);
+test("given cells can be selected but not changed", () => {
+    const s = game.selectCell(newGame(), GIVEN_CELL);
+    assert.equal(s.selected, GIVEN_CELL);
+    assert.equal(game.enterDigit(s, 1), s);
+    assert.equal(game.clearSelected(s), s);
+    assert.equal(game.toggleNote(s, GIVEN_CELL, 1), s);
+});
+
+test("moveSelection moves within the board and clamps at the edges", () => {
+    let s = newGame();
+    s = game.moveSelection(s, 1, 0);
+    assert.equal(s.selected, 0, "first move with no selection picks the top-left cell");
+    s = game.moveSelection(s, -1, -1);
+    assert.equal(s.selected, 0, "clamped at the top-left corner");
+    s = game.moveSelection(s, 1, 1);
+    assert.equal(s.selected, 10);
+    s = game.selectCell(s, 80);
+    assert.equal(game.moveSelection(s, 1, 1), s, "clamped at the bottom-right corner");
+});
+
+test("findConflicts marks every cell in a clash", () => {
+    const values = game.parseGrid(PUZZLE);
+    assert.equal(game.findConflicts(values).size, 0);
+    values[0] = 9; // index 1 already holds 9 in the same row
+    assert.deepEqual([...game.findConflicts(values)].sort((a, b) => a - b), [0, 1]);
+});
+
+test("completing the board wins the game and locks it", () => {
+    const solution = game.parseGrid(SOLUTION);
+    let s = newGame();
+    const empties = s.values.map((v, i) => (v === 0 ? i : -1)).filter(i => i >= 0);
+    for (const i of empties) {
+        assert.equal(s.won, false);
+        s = game.setValue(s, i, solution[i]);
+    }
+    assert.equal(s.won, true);
+    assert.equal(game.clearCell(s, empties[0]), s, "no edits after winning");
+    assert.equal(game.undo(s), s, "no undo after winning");
+});
+
+test("a full board with a mistake is not a win", () => {
+    const solution = game.parseGrid(SOLUTION);
+    let s = newGame();
+    const empties = s.values.map((v, i) => (v === 0 ? i : -1)).filter(i => i >= 0);
+    for (const i of empties.slice(0, -1)) s = game.setValue(s, i, solution[i]);
+    // Fill the last empty cell with a wrong digit.
+    const last = empties[empties.length - 1];
+    s = game.setValue(s, last, (solution[last] % 9) + 1);
+    assert.equal(s.won, false);
+    assert.ok(game.findConflicts(s.values).has(last));
 });
 
 test("entering a digit sets the value, clears notes and records history", () => {

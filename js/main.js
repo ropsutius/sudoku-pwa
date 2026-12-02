@@ -4,6 +4,7 @@ import * as ui from "./ui.js";
 import { loadPuzzle } from "./api.js";
 
 let state = null;
+let loading = false;
 
 function update(next) {
     if (next === state) return;
@@ -11,13 +12,28 @@ function update(next) {
     ui.render(state);
 }
 
-async function startGame() {
-    ui.setStartEnabled(false);
+const gameInProgress = () => state !== null && !state.won;
+
+function dispatch(action) {
+    if (!state || loading) return;
+    switch (action.type) {
+        case "select": return update(game.selectCell(state, action.index));
+        case "move": return update(game.moveSelection(state, action.dRow, action.dCol));
+        case "digit": return update(game.enterDigit(state, action.digit));
+        case "clear": return update(game.clearSelected(state));
+        case "undo": return update(game.undo(state));
+        case "notes": return update(game.toggleNotesMode(state));
+    }
+}
+
+async function startGame(difficulty) {
+    if (loading) return;
+    loading = true;
+    ui.setMenuEnabled(false);
     ui.showGameScreen();
     ui.setBoardVisible(false);
     ui.setStatus("Loading puzzle…", "loading");
 
-    const difficulty = ui.getDifficulty();
     const { puzzle, solution, source } = await loadPuzzle(difficulty);
 
     update(game.createGame({ puzzle, solution, difficulty }));
@@ -25,21 +41,23 @@ async function startGame() {
     ui.setStatus(source === "local"
         ? "Couldn't reach the puzzle service – playing a locally generated puzzle."
         : "", source === "local" ? "notice" : "");
-    ui.setStartEnabled(true);
+    ui.setMenuEnabled(true);
+    loading = false;
 }
 
-function handlePad(action) {
-    if (!state) return;
-    if (action === "undo") return update(game.undo(state));
-    if (action === "notes") return update(game.toggleNotesMode(state));
-    if (action === "") return update(game.clearSelected(state));
-    if (typeof action === "number") return update(game.enterDigit(state, action));
+function confirmDiscard() {
+    return !gameInProgress() || state.history.length === 0
+        || window.confirm("Start a new game? Your current progress will be lost.");
 }
 
 ui.initUI({
-    onStart: startGame,
-    onSelectCell: index => state && update(game.selectCell(state, index)),
-    onPad: handlePad
+    onNewGame: () => {
+        if (confirmDiscard()) startGame(ui.getDifficulty());
+    },
+    onContinue: () => ui.showGameScreen(),
+    onMenu: () => ui.showMenu({ canContinue: gameInProgress() }),
+    onPlayAgain: () => startGame(state.difficulty),
+    onAction: dispatch
 });
 
 if ("serviceWorker" in navigator) {

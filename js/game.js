@@ -8,8 +8,9 @@
 //   values:     number[81]          – 0 = empty
 //   notes:      number[81]          – bitmask, bit d set = pencil mark d
 //   history:    {values, notes}[]   – undo stack
-//   selected:   number | null       – selected cell index
+//   selected:   number | null       – selected cell index (givens can be selected, not edited)
 //   notesMode:  boolean
+//   won:        boolean             – board is complete and valid; further edits are ignored
 // }
 
 export const CELL_COUNT = 81;
@@ -52,7 +53,8 @@ export function createGame({ puzzle, solution, difficulty = "medium" }) {
         notes: new Array(CELL_COUNT).fill(0),
         history: [],
         selected: null,
-        notesMode: false
+        notesMode: false,
+        won: false
     };
 }
 
@@ -65,14 +67,25 @@ function commit(state, values, notes) {
         ...state,
         values,
         notes,
-        history: [...state.history, { values: state.values, notes: state.notes }]
+        history: [...state.history, { values: state.values, notes: state.notes }],
+        won: isValidGrid(values, true)
     };
 }
 
+// Given cells and finished games are read-only.
+const canEdit = (state, index) => !state.won && !state.givens[index];
+
 export function selectCell(state, index) {
-    if (index === null) return state.selected === null ? state : { ...state, selected: null };
-    if (state.givens[index] || state.selected === index) return state;
+    if (state.selected === index) return state;
     return { ...state, selected: index };
+}
+
+/** Move the selection by a row/column offset, clamped to the board. Selects the top-left cell if nothing is selected. */
+export function moveSelection(state, dRow, dCol) {
+    if (state.selected === null) return selectCell(state, 0);
+    const row = Math.min(8, Math.max(0, rowOf(state.selected) + dRow));
+    const col = Math.min(8, Math.max(0, colOf(state.selected) + dCol));
+    return selectCell(state, row * 9 + col);
 }
 
 export function toggleNotesMode(state) {
@@ -80,7 +93,7 @@ export function toggleNotesMode(state) {
 }
 
 export function setValue(state, index, digit) {
-    if (state.givens[index]) return state;
+    if (!canEdit(state, index)) return state;
     const values = [...state.values];
     const notes = [...state.notes];
     values[index] = digit;
@@ -90,14 +103,14 @@ export function setValue(state, index, digit) {
 
 export function toggleNote(state, index, digit) {
     // Pencil marks only make sense on empty cells.
-    if (state.givens[index] || state.values[index] !== 0) return state;
+    if (!canEdit(state, index) || state.values[index] !== 0) return state;
     const notes = [...state.notes];
     notes[index] ^= 1 << digit;
     return commit(state, state.values, notes);
 }
 
 export function clearCell(state, index) {
-    if (state.givens[index]) return state;
+    if (!canEdit(state, index)) return state;
     const values = [...state.values];
     const notes = [...state.notes];
     values[index] = 0;
@@ -118,7 +131,7 @@ export function clearSelected(state) {
 }
 
 export function undo(state) {
-    if (state.history.length === 0) return state;
+    if (state.won || state.history.length === 0) return state;
     const previous = state.history[state.history.length - 1];
     return {
         ...state,
@@ -145,4 +158,20 @@ export function isValidGrid(values, requireComplete = false) {
 
 export function isSolved(state) {
     return isValidGrid(state.values, true);
+}
+
+/** Indices of filled cells whose value also appears in their row, column or box. */
+export function findConflicts(values) {
+    const conflicts = new Set();
+    for (let i = 0; i < CELL_COUNT; i++) {
+        const v = values[i];
+        if (v === 0) continue;
+        for (const p of PEERS[i]) {
+            if (values[p] === v) {
+                conflicts.add(i);
+                break;
+            }
+        }
+    }
+    return conflicts;
 }
