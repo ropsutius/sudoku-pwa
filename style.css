@@ -55,7 +55,8 @@
     --font-body: "Quicksand", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
     --font-display: "Varela Round", "Segoe UI", sans-serif;
 
-    /* Board width: full width on phones, capped so the pad still fits on short screens. */
+    /* Widest the board, pad and status line get. On phones the board also shrinks to the height that is
+       left (see .board-area); this estimate is only the fallback for browsers without container queries. */
     --board-max: min(460px, calc(100vh - 290px));
 }
 
@@ -123,6 +124,9 @@ select:focus-visible {
     /* Clear the notch / status bar and the home indicator when installed. */
     padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 10px)
         calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 10px);
+    /* Exactly one screen tall on phones, so the game never scrolls (the tablet layout below resets it). */
+    height: 100vh;
+    height: 100dvh;
 }
 
 /* ---------- Main menu ---------- */
@@ -274,6 +278,7 @@ h1 {
 
 #gameScreen {
     flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
 }
@@ -352,12 +357,29 @@ h1 {
 
 /* ---------- Board ---------- */
 
+/* Takes all the height between the top bar and the pad. The board inside is a square as big as fits
+   (container units), so status-bar, gesture-bar and text-size differences never push the pad off screen. */
+.board-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+    container-type: size;
+}
+
 .board {
     position: relative;
     width: 100%;
     max-width: var(--board-max);
-    /* Centred in the space between the top bar and the pad; at least 12px above the pad. */
-    margin: auto auto 12px;
+}
+
+@supports (width: 1cqmin) {
+    .board {
+        width: min(100cqw, 100cqh, 460px);
+        max-width: none;
+    }
 }
 
 #grid {
@@ -485,7 +507,8 @@ h1 {
     width: 100%;
     max-width: var(--board-max);
     /* Sits at the bottom of the screen, within thumb reach. */
-    margin: auto auto 0;
+    margin: 0 auto;
+    flex-shrink: 0;
     padding: 6px 2px;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid var(--line-soft);
@@ -879,6 +902,7 @@ h1 {
     }
 
     .container {
+        height: auto;
         margin: 24px;
         padding: 24px;
         background: var(--surface);
@@ -889,6 +913,17 @@ h1 {
 
     .main-menu {
         padding: 16px 0;
+    }
+
+    /* The card grows with its content here, so the board takes its size from --board-max instead. */
+    .board-area {
+        container-type: normal;
+        margin-bottom: 0;
+    }
+
+    .board {
+        width: 100%;
+        max-width: var(--board-max);
     }
 
     .number-pad {
