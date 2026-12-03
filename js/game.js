@@ -193,3 +193,14 @@ export function findConflicts(values) {
     }
     return conflicts;
 }
+
+/**
+ * True when going from prev to next placed a number that breaks a rule – it clashes with its row, column or box,
+ * the same mistake the board shows in red. Notes and clearing a cell are never mistakes.
+ */
+export function isMistake(prev, next) {
+    const i = next.selected;
+    if (prev === next || i === null || prev.notesMode) return false;
+    const value = next.values[i];
+    return value !== 0 && value !== prev.values[i] && findConflicts(next.values).has(i);
+}

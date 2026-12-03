@@ -8,6 +8,8 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 - **Fresh puzzles** from an external puzzle API, fetched through a small serverless proxy so the API key never reaches the browser
 - **Local puzzle generator** as a fallback when the puzzle service is unreachable (offline, server down) – every generated puzzle has exactly one solution
 - **Notes (pencil marks)**, **Clear** and **Undo** – placing a number removes that note from its row, column and box automatically
+- **Haptic feedback**: a short buzz on every tap and a long one when a number breaks a rule; can be turned off in
+  **Settings** (Android via the Vibration API, iOS 17.4+ via Safari's switch haptic)
 - **Finished numbers are disabled** on the number pad once all nine are placed
 - **Progress is saved** automatically – a refresh or closed app picks up where you left off via **Continue**
 - **Highlighting**: selected row/column, every cell with the same number, and rule conflicts in red
@@ -24,19 +26,20 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 
 ## Project structure
 
-| Path                      | Purpose                                                                    |
-| ------------------------- | -------------------------------------------------------------------------- |
-| `index.html`, `style.css` | Page markup and styles                                                     |
-| `js/main.js`              | Entry point – holds the single game state and wires everything together    |
-| `js/game.js`              | Pure game state and Sudoku rules (no DOM): moves, notes, undo, validation  |
-| `js/generator.js`         | Solver and unique-solution puzzle generator (no DOM)                       |
-| `js/api.js`               | Loads a puzzle from the service, falls back to the generator               |
-| `js/ui.js`                | DOM layer – builds the board once and renders it from state                |
-| `js/storage.js`           | Saves/restores the game in progress via `localStorage` (validated on load) |
-| `test/`                   | Unit tests for the game logic, generator, storage and API function         |
-| `api/puzzle.js`           | Vercel serverless function that calls the puzzle API with the secret key   |
-| `service-worker.js`       | Caches the app shell; bump `CACHE_VERSION` when shell files change         |
-| `manifest.json`, `icons/` | PWA metadata and icons                                                     |
+| Path                      | Purpose                                                                   |
+| ------------------------- | ------------------------------------------------------------------------- |
+| `index.html`, `style.css` | Page markup and styles                                                    |
+| `js/main.js`              | Entry point – holds the single game state and wires everything together   |
+| `js/game.js`              | Pure game state and Sudoku rules (no DOM): moves, notes, undo, validation |
+| `js/generator.js`         | Solver and unique-solution puzzle generator (no DOM)                      |
+| `js/api.js`               | Loads a puzzle from the service, falls back to the generator              |
+| `js/ui.js`                | DOM layer – builds the board once and renders it from state               |
+| `js/storage.js`           | Saves/restores the game in progress and the settings via `localStorage`   |
+| `js/haptics.js`           | Short and long vibrations, and the on/off switch for them                 |
+| `test/`                   | Unit tests for the game logic, generator, storage and API function        |
+| `api/puzzle.js`           | Vercel serverless function that calls the puzzle API with the secret key  |
+| `service-worker.js`       | Caches the app shell; bump `CACHE_VERSION` when shell files change        |
+| `manifest.json`, `icons/` | PWA metadata and icons                                                    |
 
 ## Setup
 

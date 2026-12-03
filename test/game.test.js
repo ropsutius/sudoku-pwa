@@ -186,3 +186,33 @@ test("isSolved is true once the board matches a valid complete grid", () => {
     assert.ok(game.isSolved(s));
     assert.ok(!game.isSolved(newGame()));
 });
+
+test("isMistake flags a placed number that breaks a rule", () => {
+    let s = game.createGame({ puzzle: PUZZLE, solution: SOLUTION });
+    const empty = s.givens.indexOf(false);
+    s = game.selectCell(s, empty);
+
+    // A digit already given in the same row clashes.
+    const rowStart = empty - (empty % 9);
+    const clash = s.values.slice(rowStart, rowStart + 9).find(v => v !== 0);
+    assert.equal(game.isMistake(s, game.enterDigit(s, clash)), true);
+
+    // The correct digit doesn't.
+    const right = Number(SOLUTION[empty]);
+    assert.equal(game.isMistake(s, game.enterDigit(s, right)), false);
+});
+
+test("notes, clearing and no-op moves are never mistakes", () => {
+    let s = game.createGame({ puzzle: PUZZLE, solution: SOLUTION });
+    const empty = s.givens.indexOf(false);
+    s = game.selectCell(s, empty);
+    const rowStart = empty - (empty % 9);
+    const clash = s.values.slice(rowStart, rowStart + 9).find(v => v !== 0);
+
+    const notes = game.toggleNotesMode(s);
+    assert.equal(game.isMistake(notes, game.enterDigit(notes, clash)), false);
+
+    const placed = game.enterDigit(s, clash);
+    assert.equal(game.isMistake(placed, game.clearSelected(placed)), false);
+    assert.equal(game.isMistake(placed, placed), false);
+});

@@ -1,5 +1,5 @@
 // Bump CACHE_VERSION whenever any file in APP_SHELL changes so clients pick up the new version.
-const CACHE_VERSION = "v11";
+const CACHE_VERSION = "v12";
 const CACHE_NAME = `sudoku-${CACHE_VERSION}`;
 
 // Paths are relative to the service worker, so the app works from a sub-path (e.g. GitHub Pages).
@@ -9,6 +9,7 @@ const APP_SHELL = [
     "./style.css",
     "./js/main.js",
     "./js/game.js",
+    "./js/haptics.js",
     "./js/generator.js",
     "./js/api.js",
     "./js/storage.js",
@@ -28,7 +29,9 @@ self.addEventListener("install", event => {
     event.waitUntil(
         caches
             .open(CACHE_NAME)
-            .then(cache => cache.addAll(APP_SHELL))
+            // "reload" skips the browser's HTTP cache, so a new version never gets stored with stale copies of
+            // some files (which would mix old and new modules and break the app).
+            .then(cache => cache.addAll(APP_SHELL.map(url => new Request(url, { cache: "reload" }))))
             .then(() => self.skipWaiting())
     );
 });

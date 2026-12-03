@@ -2,10 +2,21 @@
 import * as game from "./game.js";
 import * as ui from "./ui.js";
 import { loadPuzzle } from "./api.js";
-import { saveGame, loadGame, clearSavedGame, STORAGE_KEY } from "./storage.js";
+import * as haptics from "./haptics.js";
+import {
+    saveGame,
+    loadGame,
+    clearSavedGame,
+    STORAGE_KEY,
+    loadSettings,
+    saveSettings,
+    SETTINGS_KEY
+} from "./storage.js";
 
 let state = null;
 let loading = false;
+let settings = loadSettings();
+haptics.setEnabled(settings.haptics);
 
 function update(next) {
     if (next === state) return;
@@ -42,7 +53,26 @@ function showGame() {
     addBackEntry();
 }
 
+// The settings sheet sits on top of either screen with its own history entry, so Back closes just the sheet.
+function openSettings() {
+    history.pushState({ sudoku: "settings" }, "");
+    ui.showSettings(settings, { hapticsSupported: haptics.isSupported() });
+}
+
+function closeSettings() {
+    if (history.state?.sudoku === "settings") history.back();
+    else ui.hideSettings();
+}
+
+function setHaptics(on) {
+    settings = { ...settings, haptics: on };
+    saveSettings(settings);
+    haptics.setEnabled(on);
+    if (on) haptics.tap(); // let you feel that it's back on
+}
+
 window.addEventListener("popstate", () => {
+    if (ui.isSettingsOpen()) return ui.hideSettings();
     if (ui.dismissConfirm()) return;
     if (ui.isGameScreenVisible()) showMenu();
 });
@@ -54,8 +84,11 @@ function dispatch(action) {
             return update(game.selectCell(state, action.index));
         case "move":
             return update(game.moveSelection(state, action.dRow, action.dCol));
-        case "digit":
-            return update(game.enterDigit(state, action.digit));
+        case "digit": {
+            const next = game.enterDigit(state, action.digit);
+            if (game.isMistake(state, next)) haptics.mistake();
+            return update(next);
+        }
         case "clear":
             return update(game.clearSelected(state));
         case "undo":
@@ -103,12 +136,19 @@ ui.initUI({
     onContinue: showGame,
     onMenu: goToMenu,
     onPlayAgain: () => startGame(state.difficulty),
-    onAction: dispatch
+    onAction: dispatch,
+    onSettings: openSettings,
+    onSettingsDone: closeSettings,
+    onHapticsChange: setHaptics
 });
 
 // Another tab or window (say the installed app and a browser tab) saved or finished the game: switch to its version,
 // so this one can't overwrite newer moves with an older board. (Only other tabs get this event, never the writer.)
 window.addEventListener("storage", event => {
+    if (event.key === SETTINGS_KEY || event.key === null) {
+        settings = loadSettings();
+        haptics.setEnabled(settings.haptics);
+    }
     if ((event.key !== STORAGE_KEY && event.key !== null) || loading) return;
     const saved = loadGame();
     if (saved) {
