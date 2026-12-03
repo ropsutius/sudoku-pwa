@@ -1,5 +1,6 @@
 // DOM layer: builds the board once and re-renders it from game state. Holds no game state itself.
 import * as haptics from "./haptics.js";
+import { formatTime } from "./clock.js";
 import { CELL_COUNT, rowOf, colOf, hasNote, findConflicts, digitCounts } from "./game.js";
 
 const $ = id => document.getElementById(id);
@@ -33,7 +34,11 @@ const elements = {
     settingsDialog: $("settingsDialog"),
     settingsDoneBtn: $("settingsDoneBtn"),
     hapticsToggle: $("hapticsToggle"),
-    hapticsNote: $("hapticsNote")
+    hapticsNote: $("hapticsNote"),
+    zenToggle: $("zenToggle"),
+    timer: $("timer"),
+    winTime: $("winTime"),
+    bestTimes: { easy: $("bestEasy"), medium: $("bestMedium"), hard: $("bestHard") }
 };
 
 /** Elements whose tap gets a haptic tick. Disabled buttons don't fire clicks, so they stay silent. */
@@ -124,6 +129,7 @@ const isGameActive = () =>
  *   onSettings()     – a Settings button
  *   onSettingsDone() – Done, a tap on the backdrop or Esc in the settings sheet
  *   onHapticsChange(on) – the Vibration switch
+ *   onZenChange(on)  – the Zen mode switch
  */
 export function initUI({
     onNewGame,
@@ -133,7 +139,8 @@ export function initUI({
     onAction,
     onSettings,
     onSettingsDone,
-    onHapticsChange
+    onHapticsChange,
+    onZenChange
 }) {
     buildGrid();
     collectDigitButtons();
@@ -158,6 +165,7 @@ export function initUI({
         if (event.key === "Escape" && isSettingsOpen()) onSettingsDone();
     });
     elements.hapticsToggle.addEventListener("change", () => onHapticsChange(elements.hapticsToggle.checked));
+    elements.zenToggle.addEventListener("change", () => onZenChange(elements.zenToggle.checked));
 
     elements.startBtn.addEventListener("click", onNewGame);
     elements.continueBtn.addEventListener("click", onContinue);
@@ -252,7 +260,8 @@ export function isSettingsOpen() {
 }
 
 /** Open the settings sheet showing the current settings. */
-export function showSettings({ haptics: hapticsOn }, { hapticsSupported }) {
+export function showSettings({ haptics: hapticsOn, zen }, { hapticsSupported }) {
+    elements.zenToggle.checked = zen;
     elements.hapticsToggle.checked = hapticsOn && hapticsSupported;
     elements.hapticsToggle.disabled = !hapticsSupported;
     elements.hapticsNote.textContent = hapticsSupported
@@ -274,8 +283,12 @@ export function setDifficulty(difficulty) {
     elements.difficulty.value = difficulty;
 }
 
-export function showMenu({ canContinue }) {
+export function showMenu({ canContinue, bestTimes }) {
     elements.continueBtn.classList.toggle("hidden", !canContinue);
+    for (const [difficulty, el] of Object.entries(elements.bestTimes)) {
+        const ms = bestTimes?.[difficulty] ?? null;
+        el.textContent = ms === null ? "–" : formatTime(ms);
+    }
     elements.gameScreen.classList.add("hidden");
     elements.mainMenu.classList.remove("hidden");
 }
@@ -300,6 +313,21 @@ export function setStatus(message, kind = "") {
     elements.status.textContent = message;
     elements.status.className = `status ${kind}`;
     elements.status.classList.toggle("hidden", !message);
+}
+
+/** Show the game timer at `ms`, or hide it with null (zen mode). */
+export function setTimer(ms) {
+    elements.timer.classList.toggle("hidden", ms === null);
+    if (ms === null) return;
+    const text = formatTime(ms);
+    if (elements.timer.textContent !== text) elements.timer.textContent = text;
+}
+
+/** The finishing time on the win card (null hides it, e.g. in zen mode), flagged when it's a new best. */
+export function setWinTime(ms, isBest = false) {
+    elements.winTime.classList.toggle("hidden", ms === null);
+    elements.winTime.classList.toggle("best", isBest);
+    elements.winTime.textContent = ms === null ? "" : formatTime(ms);
 }
 
 /** Show or hide the board (hidden while a puzzle is loading). */

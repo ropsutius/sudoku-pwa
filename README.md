@@ -10,6 +10,9 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 - **Notes (pencil marks)**, **Clear** and **Undo** – placing a number removes that note from its row, column and box automatically
 - **Haptic feedback**: a short buzz on every tap and a long one when a number breaks a rule; can be turned off in
   **Settings** (Android via the Vibration API, iOS 17.4+ via Safari's switch haptic)
+- **Timer and best times**: the time shows under the difficulty while you play and pauses on the menu or when the
+  app is in the background; the menu keeps the fastest finish for each difficulty. **Zen mode** in Settings hides the
+  timer, and games finished in it don't count for best times
 - **Finished numbers are disabled** on the number pad once all nine are placed
 - **Progress is saved** automatically – a refresh or closed app picks up where you left off via **Continue**
 - **Highlighting**: selected row/column, every cell with the same number, and rule conflicts in red
@@ -34,8 +37,9 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 | `js/generator.js`         | Solver and unique-solution puzzle generator (no DOM)                      |
 | `js/api.js`               | Loads a puzzle from the service, falls back to the generator              |
 | `js/ui.js`                | DOM layer – builds the board once and renders it from state               |
-| `js/storage.js`           | Saves/restores the game in progress and the settings via `localStorage`   |
+| `js/storage.js`           | Saves the game in progress, settings and best times in `localStorage`     |
 | `js/haptics.js`           | Short and long vibrations, and the on/off switch for them                 |
+| `js/clock.js`             | Pausable game clock and time formatting (no DOM)                          |
 | `test/`                   | Unit tests for the game logic, generator, storage and API function        |
 | `api/puzzle.js`           | Vercel serverless function that calls the puzzle API with the secret key  |
 | `service-worker.js`       | Caches the app shell; bump `CACHE_VERSION` when shell files change        |
@@ -99,6 +103,6 @@ falls back to a locally generated puzzle.
 
 ## Ideas for later
 
-- Timer, mistake counter, hints, haptic feedback, long-press to enter a note, light theme
+- Mistake counter, hints, long-press to enter a note, light theme
 - Screen-reader labels for the board (VoiceOver / TalkBack)
 - Keyboard and desktop polish: roving focus in the grid, focus handling in dialogs, wider layout

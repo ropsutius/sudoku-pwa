@@ -10,7 +10,10 @@ import {
     STORAGE_KEY,
     loadSettings,
     saveSettings,
-    SETTINGS_KEY
+    SETTINGS_KEY,
+    loadBestTimes,
+    recordBestTime,
+    BEST_TIMES_KEY
 } from "../js/storage.js";
 
 const PUZZLE = "090086375250400018087001000500020640069500207820009000038002094015094020000065031";
@@ -49,6 +52,19 @@ test("serialize/deserialize round-trips a game in progress", () => {
 
     // The restored game keeps working, including undo.
     assert.equal(game.undo(game.undo(restored)).values[0], 0);
+});
+
+test("the time played is saved with the game", () => {
+    const s = { ...playedGame(), elapsed: 754321 };
+    assert.equal(deserialize(serialize(s)).elapsed, 754321);
+
+    // Games saved before the timer existed, or with a bad time, start from zero.
+    const data = JSON.parse(serialize(s));
+    delete data.elapsed;
+    assert.equal(deserialize(JSON.stringify(data)).elapsed, 0);
+    for (const bad of [-5, "100", null, Infinity]) {
+        assert.equal(deserialize(JSON.stringify({ ...data, elapsed: bad })).elapsed, 0);
+    }
 });
 
 test("deserialize rejects corrupt or tampered data", () => {
@@ -103,19 +119,19 @@ test("storage failures never throw", () => {
     assert.equal(loadGame(null), null, "no storage available");
 });
 
-test("settings default to vibration on and round-trip through storage", () => {
+test("settings default to vibration on, zen off, and round-trip through storage", () => {
     const storage = memoryStorage();
-    assert.deepEqual(loadSettings(storage), { haptics: true });
-    saveSettings({ haptics: false }, storage);
-    assert.deepEqual(loadSettings(storage), { haptics: false });
+    assert.deepEqual(loadSettings(storage), { haptics: true, zen: false });
+    saveSettings({ haptics: false, zen: true }, storage);
+    assert.deepEqual(loadSettings(storage), { haptics: false, zen: true });
 });
 
 test("corrupt or blocked settings fall back to the defaults", () => {
     const storage = memoryStorage();
     storage.setItem(SETTINGS_KEY, "{not json");
-    assert.deepEqual(loadSettings(storage), { haptics: true });
+    assert.deepEqual(loadSettings(storage), { haptics: true, zen: false });
     storage.setItem(SETTINGS_KEY, JSON.stringify({ haptics: "yes" }));
-    assert.deepEqual(loadSettings(storage), { haptics: true });
+    assert.deepEqual(loadSettings(storage), { haptics: true, zen: false });
 
     const blocked = {
         getItem: () => {
@@ -128,8 +144,55 @@ test("corrupt or blocked settings fall back to the defaults", () => {
     const warn = console.warn;
     console.warn = () => {};
     try {
-        assert.deepEqual(loadSettings(blocked), { haptics: true });
+        assert.deepEqual(loadSettings(blocked), { haptics: true, zen: false });
         assert.doesNotThrow(() => saveSettings({ haptics: false }, blocked));
+    } finally {
+        console.warn = warn;
+    }
+});
+
+test("best times are kept per difficulty and only improve", () => {
+    const storage = memoryStorage();
+    assert.deepEqual(loadBestTimes(storage), { easy: null, medium: null, hard: null });
+
+    assert.equal(recordBestTime("medium", 300000, storage), true, "the first finish is a best");
+    assert.equal(recordBestTime("medium", 350000, storage), false, "slower is not");
+    assert.equal(recordBestTime("medium", 300000, storage), false, "a tie is not");
+    assert.equal(recordBestTime("medium", 240000.6, storage), true, "faster is");
+    assert.equal(recordBestTime("easy", 90000, storage), true, "difficulties are separate");
+    assert.deepEqual(loadBestTimes(storage), { easy: 90000, medium: 240001, hard: null });
+
+    for (const [difficulty, ms] of [
+        ["expert", 1000],
+        ["hard", 0],
+        ["hard", -1],
+        ["hard", NaN]
+    ]) {
+        assert.equal(recordBestTime(difficulty, ms, storage), false);
+    }
+    assert.equal(loadBestTimes(storage).hard, null);
+});
+
+test("corrupt or blocked best times read as none and never throw", () => {
+    const storage = memoryStorage();
+    storage.setItem(BEST_TIMES_KEY, "{oops");
+    assert.deepEqual(loadBestTimes(storage), { easy: null, medium: null, hard: null });
+    storage.setItem(BEST_TIMES_KEY, JSON.stringify({ easy: "fast", medium: -3, hard: 120000 }));
+    assert.deepEqual(loadBestTimes(storage), { easy: null, medium: null, hard: 120000 });
+
+    const blocked = {
+        getItem: () => {
+            throw new Error("blocked");
+        },
+        setItem: () => {
+            throw new Error("blocked");
+        }
+    };
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+        assert.deepEqual(loadBestTimes(blocked), { easy: null, medium: null, hard: null });
+        assert.doesNotThrow(() => recordBestTime("easy", 1000, blocked));
     } finally {
         console.warn = warn;
     }
