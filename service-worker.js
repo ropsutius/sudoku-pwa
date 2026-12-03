@@ -1,5 +1,5 @@
 // Bump CACHE_VERSION whenever any file in APP_SHELL changes so clients pick up the new version.
-const CACHE_VERSION = "v13";
+const CACHE_VERSION = "v17";
 const CACHE_NAME = `sudoku-${CACHE_VERSION}`;
 
 // Paths are relative to the service worker, so the app works from a sub-path (e.g. GitHub Pages).
@@ -15,7 +15,7 @@ const APP_SHELL = [
     "./js/storage.js",
     "./js/ui.js",
     "./manifest.json",
-    "./fonts/Quicksand-Light.ttf",
+    "./fonts/Quicksand-Variable.ttf",
     "./fonts/VarelaRound-Regular.ttf",
     "./icons/icon-192.png",
     "./icons/icon-512.png",
