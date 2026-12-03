@@ -639,6 +639,72 @@ h1 {
     color: var(--text-muted);
 }
 
+/* ---------- Rotate-phone notice ---------- */
+
+/* The layout is portrait-only, and iOS / browser tabs can't lock rotation,
+   so phones held sideways get a full-screen prompt instead of a broken board.
+   Only touch screens that are short in landscape match – tablets and desktop
+   windows are never affected. */
+.rotate-notice {
+    display: none;
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+    .rotate-notice {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 24px calc(env(safe-area-inset-right) + 24px) 24px calc(env(safe-area-inset-left) + 24px);
+        background: radial-gradient(circle at top, var(--bg-top) 0%, var(--bg) 55%, var(--bg-deep) 100%);
+        color: var(--text);
+        text-align: center;
+    }
+
+    /* Keep the game out of the way (and out of reach of taps) while the notice shows. */
+    .container,
+    .toast,
+    .modal {
+        visibility: hidden;
+    }
+
+    .rotate-icon {
+        width: 64px;
+        height: 64px;
+        color: var(--accent-light);
+        margin-bottom: 10px;
+        animation: tilt 2.4s ease-in-out infinite;
+    }
+
+    .rotate-text {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.25rem;
+        color: var(--text-strong);
+    }
+
+    .rotate-subtext {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+    }
+}
+
+@keyframes tilt {
+    0%, 20% { transform: rotate(-90deg); }
+    50%, 100% { transform: rotate(0deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rotate-icon {
+        animation: none;
+    }
+}
+
 /* ==========================================================================
    Tablets and desktops: framed card, centred on the page.
    ========================================================================== */
