@@ -16,6 +16,11 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 - **Installable PWA** with an offline-capable app shell (service worker)
 - **Mobile-first** layout: full-width board on phones, large number-pad targets within thumb reach, safe-area aware when installed, no double-tap zoom or pull-to-refresh while playing
 - **In-app confirmation sheet** before discarding a game, and an **update notice** when a new version is deployed
+  mid-game (on the menu the app switches to the new version straight away)
+- **Phone Back button** returns from the game (or closes the confirmation sheet) instead of leaving the app; a reload
+  mid-game stays in the game
+- **Several tabs or windows** (e.g. the installed app and a browser tab) stay in sync instead of overwriting each
+  other's saved game
 
 ## Project structure
 

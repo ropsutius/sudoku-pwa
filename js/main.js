@@ -2,7 +2,7 @@
 import * as game from "./game.js";
 import * as ui from "./ui.js";
 import { loadPuzzle } from "./api.js";
-import { saveGame, loadGame, clearSavedGame } from "./storage.js";
+import { saveGame, loadGame, clearSavedGame, STORAGE_KEY } from "./storage.js";
 
 let state = null;
 let loading = false;
@@ -17,6 +17,35 @@ function update(next) {
 }
 
 const gameInProgress = () => state !== null && !state.won;
+
+// Phone Back button (and the iOS back swipe). The menu is the bottom of the app's history; the game screen and
+// the confirm dialog add one entry on top of it, so Back removes that entry and lands on the menu instead of
+// closing the app. The in-app Menu button goes through history too, so the two never get out of step.
+const hasBackEntry = () => history.state?.sudoku === "back";
+
+function addBackEntry() {
+    if (!hasBackEntry()) history.pushState({ sudoku: "back" }, "");
+}
+
+function showMenu() {
+    ui.showMenu({ canContinue: gameInProgress() });
+}
+
+/** The in-app Menu buttons: step back through history like the phone's Back button does. */
+function goToMenu() {
+    if (hasBackEntry()) history.back();
+    else showMenu();
+}
+
+function showGame() {
+    ui.showGameScreen();
+    addBackEntry();
+}
+
+window.addEventListener("popstate", () => {
+    if (ui.dismissConfirm()) return;
+    if (ui.isGameScreenVisible()) showMenu();
+});
 
 function dispatch(action) {
     if (!state || loading) return;
@@ -40,7 +69,7 @@ async function startGame(difficulty) {
     if (loading) return;
     loading = true;
     ui.setMenuEnabled(false);
-    ui.showGameScreen();
+    showGame();
     ui.setBoardVisible(false);
     ui.setStatus("Loading puzzle…", "loading");
 
@@ -54,21 +83,45 @@ async function startGame(difficulty) {
     );
     ui.setMenuEnabled(true);
     loading = false;
+    // Back was pressed while loading: the new game is now the one to continue.
+    if (!ui.isGameScreenVisible()) showMenu();
 }
 
 async function confirmDiscard() {
     if (!gameInProgress() || state.history.length === 0) return true;
-    return ui.confirm("Start a new game? Your current progress will be lost.", { okLabel: "New game" });
+    addBackEntry();
+    const ok = await ui.confirm("Start a new game? Your current progress will be lost.", { okLabel: "New game" });
+    // Closed with Cancel: remove the dialog's history entry. (Back already removed it; OK hands it to the game.)
+    if (!ok && hasBackEntry()) history.back();
+    return ok;
 }
 
 ui.initUI({
     onNewGame: async () => {
         if (await confirmDiscard()) startGame(ui.getDifficulty());
     },
-    onContinue: () => ui.showGameScreen(),
-    onMenu: () => ui.showMenu({ canContinue: gameInProgress() }),
+    onContinue: showGame,
+    onMenu: goToMenu,
     onPlayAgain: () => startGame(state.difficulty),
     onAction: dispatch
+});
+
+// Another tab or window (say the installed app and a browser tab) saved or finished the game: switch to its version,
+// so this one can't overwrite newer moves with an older board. (Only other tabs get this event, never the writer.)
+window.addEventListener("storage", event => {
+    if ((event.key !== STORAGE_KEY && event.key !== null) || loading) return;
+    const saved = loadGame();
+    if (saved) {
+        state = saved;
+        ui.render(state);
+        ui.setDifficulty(state.difficulty);
+    } else if (gameInProgress()) {
+        // Won or replaced elsewhere – there's no game left to continue here.
+        state = null;
+        ui.dismissConfirm(); // cancelling removes the dialog's own history entry
+        if (ui.isGameScreenVisible()) goToMenu();
+    }
+    if (!ui.isGameScreenVisible()) showMenu();
 });
 
 // Pick up a game left unfinished in an earlier visit; the menu then offers Continue.
@@ -77,15 +130,25 @@ if (saved) {
     state = saved;
     ui.render(state);
     ui.setDifficulty(state.difficulty);
-    ui.showMenu({ canContinue: true });
+}
+if (hasBackEntry() && gameInProgress()) {
+    // Reloaded in the middle of a game: stay in it.
+    ui.showGameScreen();
+} else {
+    if (hasBackEntry()) history.replaceState(null, "");
+    showMenu();
 }
 
 if ("serviceWorker" in navigator) {
     // A page already controlled by a worker that gets a new one means a new version was deployed.
-    // (The worker skips waiting, so this fires as soon as the update is installed.)
+    // (The worker skips waiting, so this fires as soon as the update is installed – usually a moment after launch,
+    // since the cached old version opens first.) On the menu nothing is lost, so switch straight to the new version;
+    // mid-game, offer it instead of interrupting. A reload keeps the game screen either way.
     const hadController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (hadController) ui.showUpdateToast(() => window.location.reload());
+        if (!hadController) return;
+        if (!ui.isGameScreenVisible() && !ui.isConfirmOpen() && !loading) window.location.reload();
+        else ui.showUpdateToast(() => window.location.reload());
     });
 
     navigator.serviceWorker
