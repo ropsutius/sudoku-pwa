@@ -12,7 +12,11 @@
 //   notesMode:  boolean
 //   won:        boolean             – board is complete and valid; further edits are ignored
 //   elapsed:    number              – milliseconds played so far (kept up to date by main.js's clock)
+//   highlight:  number | null       – digit picked on the pad while a locked cell is selected (not saved)
 // }
+//
+// A cell is locked once it holds its solution digit: givens from the start, and correct entries as soon as they
+// are placed. Locked cells can't be cleared, overwritten or undone.
 
 export const CELL_COUNT = 81;
 
@@ -59,7 +63,8 @@ export function createGame({ puzzle, solution, difficulty = "medium" }) {
         selected: null,
         notesMode: false,
         won: false,
-        elapsed: 0
+        elapsed: 0,
+        highlight: null
     };
 }
 
@@ -77,12 +82,16 @@ function commit(state, values, notes) {
     };
 }
 
-// Given cells and finished games are read-only.
-const canEdit = (state, index) => !state.won && !state.givens[index];
+/** Givens and correctly placed digits: they can't be changed any more. */
+export const isLocked = (state, index) =>
+    state.givens[index] || (state.values[index] !== 0 && state.values[index] === state.solution[index]);
+
+// Locked cells and finished games are read-only.
+const canEdit = (state, index) => !state.won && !isLocked(state, index);
 
 export function selectCell(state, index) {
     if (state.selected === index) return state;
-    return { ...state, selected: index };
+    return { ...state, selected: index, highlight: null };
 }
 
 /** Move the selection by a row/column offset, clamped to the board. Selects the top-left cell if nothing is selected. */
@@ -140,25 +149,46 @@ export function remainingCount(state, digit) {
     return Math.max(0, 9 - digitCounts(state.values)[digit]);
 }
 
-/** Number-pad digit on the selected cell, honouring notes mode. Digits with all nine placed are disabled. */
+/**
+ * Number-pad digit on the selected cell, honouring notes mode. Digits with all nine placed are disabled.
+ * On a locked cell there's nothing to enter, so the digit is highlighted across the board instead.
+ */
 export function enterDigit(state, digit) {
-    if (state.selected === null || remainingCount(state, digit) === 0) return state;
-    return state.notesMode ? toggleNote(state, state.selected, digit) : setValue(state, state.selected, digit);
+    const i = state.selected;
+    if (i === null || state.won) return state;
+    if (isLocked(state, i)) return state.highlight === digit ? state : { ...state, highlight: digit };
+    if (remainingCount(state, digit) === 0) return state;
+    return state.notesMode ? toggleNote(state, i, digit) : setValue(state, i, digit);
 }
 
 export function clearSelected(state) {
     return state.selected === null ? state : clearCell(state, state.selected);
 }
 
+/**
+ * Step back to the previous board, except that correct digits stay where they are. Steps that would only have
+ * removed correct digits are skipped, so Undo always changes something while there is anything left to undo.
+ */
 export function undo(state) {
     if (state.won || state.history.length === 0) return state;
-    const previous = state.history[state.history.length - 1];
-    return {
-        ...state,
-        values: previous.values,
-        notes: previous.notes,
-        history: state.history.slice(0, -1)
-    };
+    const history = [...state.history];
+    while (history.length > 0) {
+        const previous = history.pop();
+        const values = [...previous.values];
+        const notes = [...previous.notes];
+        for (let i = 0; i < CELL_COUNT; i++) {
+            if (!isLocked(state, i) || previous.values[i] === state.values[i]) continue;
+            // Keep the correct digit, and keep its pencil marks cleared from the cell and its peers.
+            values[i] = state.values[i];
+            notes[i] = 0;
+            const bit = ~(1 << values[i]);
+            for (const p of PEERS[i]) notes[p] &= bit;
+        }
+        if (!sameArray(values, state.values) || !sameArray(notes, state.notes)) {
+            return { ...state, values, notes, history };
+        }
+    }
+    return { ...state, history }; // only correct digits were left to undo
 }
 
 /** True if no row, column or box contains a duplicate. With requireComplete, empty cells also fail. */

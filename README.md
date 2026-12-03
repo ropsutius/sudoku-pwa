@@ -8,6 +8,8 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 - **Fresh puzzles** from an external puzzle API, fetched through a small serverless proxy so the API key never reaches the browser
 - **Local puzzle generator** as a fallback when the puzzle service is unreachable (offline, server down) – every generated puzzle has exactly one solution
 - **Notes (pencil marks)**, **Clear** and **Undo** – placing a number removes that note from its row, column and box automatically
+- **Correct numbers lock in**: once a placed number matches the solution it can't be cleared, changed or undone (Undo
+  skips over it); wrong numbers stay editable
 - **Haptic feedback**: a short buzz on every tap and a long one when a number breaks a rule; can be turned off in
   **Settings** (Android via the Vibration API, iOS 17.4+ via Safari's switch haptic)
 - **Timer and best times**: the time shows under the difficulty while you play and pauses on the menu or when the
@@ -15,7 +17,8 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
   timer, and games finished in it don't count for best times
 - **Finished numbers are disabled** on the number pad once all nine are placed
 - **Progress is saved** automatically – a refresh or closed app picks up where you left off via **Continue**
-- **Highlighting**: selected row/column, every cell with the same number, and rule conflicts in red
+- **Highlighting**: selected row/column, every cell with the same number, and rule conflicts in red. With a locked
+  cell selected, tapping a number on the pad highlights that number everywhere instead
 - **Win detection** with a completion screen, plus Menu / Continue / New Game flow
 - **Keyboard controls** (see below)
 - **Installable PWA** with an offline-capable app shell (service worker)

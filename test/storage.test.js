@@ -31,7 +31,7 @@ function memoryStorage() {
 function playedGame() {
     let s = game.createGame({ puzzle: PUZZLE, solution: SOLUTION, difficulty: "hard" });
     s = game.selectCell(s, 0);
-    s = game.enterDigit(s, 4);
+    s = game.enterDigit(s, 1); // a wrong digit, so it stays editable and undoable
     s = game.toggleNotesMode(s);
     s = game.selectCell(s, 3);
     s = game.enterDigit(s, 2);
@@ -88,7 +88,7 @@ test("saveGame/loadGame/clearSavedGame use the given storage", () => {
 
     saveGame(playedGame(), storage);
     assert.ok(storage.getItem(STORAGE_KEY));
-    assert.equal(loadGame(storage).values[0], 4);
+    assert.equal(loadGame(storage).values[0], 1);
 
     clearSavedGame(storage);
     assert.equal(loadGame(storage), null);

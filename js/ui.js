@@ -340,7 +340,8 @@ export function render(state) {
     const sel = state.selected;
     const selRow = sel === null ? -1 : rowOf(sel);
     const selCol = sel === null ? -1 : colOf(sel);
-    const selValue = sel === null ? 0 : state.values[sel];
+    // A digit picked on the pad (on a locked cell) wins over the selected cell's own number.
+    const selValue = state.highlight ?? (sel === null ? 0 : state.values[sel]);
     const conflicts = findConflicts(state.values);
 
     cells.forEach(({ el, main, noteSpans }, i) => {

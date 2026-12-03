@@ -6,6 +6,8 @@ const PUZZLE = "0900863752504000180870010005000206400695002078200090000380020940
 const SOLUTION = "491286375256437918387951462573128649169543287824679153638712594715394826942865731";
 const EMPTY_CELL = 0; // index 0 is empty in PUZZLE
 const GIVEN_CELL = 1; // index 1 is a given (9)
+const RIGHT = 4; // the solution digit for EMPTY_CELL – placing it locks the cell
+const WRONG = 1; // a wrong digit for EMPTY_CELL that clashes with nothing, so it stays editable
 
 const newGame = () => game.createGame({ puzzle: PUZZLE, solution: SOLUTION, difficulty: "easy" });
 
@@ -32,9 +34,70 @@ test("createGame marks givens", () => {
 test("given cells can be selected but not changed", () => {
     const s = game.selectCell(newGame(), GIVEN_CELL);
     assert.equal(s.selected, GIVEN_CELL);
-    assert.equal(game.enterDigit(s, 1), s);
+    assert.equal(game.enterDigit(s, 1).values, s.values);
     assert.equal(game.clearSelected(s), s);
     assert.equal(game.toggleNote(s, GIVEN_CELL, 1), s);
+});
+
+test("a correct digit locks its cell; a wrong one stays editable", () => {
+    let s = game.selectCell(newGame(), EMPTY_CELL);
+    s = game.enterDigit(s, WRONG);
+    assert.equal(game.isLocked(s, EMPTY_CELL), false);
+    s = game.enterDigit(s, RIGHT);
+    assert.equal(game.isLocked(s, EMPTY_CELL), true);
+
+    assert.equal(game.clearSelected(s), s, "can't be cleared");
+    assert.equal(game.enterDigit(s, 7).values, s.values, "can't be overwritten");
+    assert.equal(game.enterDigit(game.toggleNotesMode(s), 7).notes, s.notes, "can't take notes");
+    assert.equal(game.isLocked(s, GIVEN_CELL), true, "givens are locked too");
+});
+
+test("undo keeps correct digits and undoes everything else", () => {
+    // Cell 3 is an empty peer of cell 0 (same row); 78 shares no unit with 0.
+    let s = newGame();
+    s = game.toggleNotesMode(s);
+    s = game.toggleNote(s, 3, RIGHT);
+    s = game.toggleNotesMode(s);
+    s = game.selectCell(s, 78);
+    s = game.enterDigit(s, 9); // wrong digit for cell 78
+    s = game.selectCell(s, EMPTY_CELL);
+    s = game.enterDigit(s, RIGHT); // correct: locks cell 0 and drops note 4 from cell 3
+    s = game.selectCell(s, 78);
+    s = game.enterDigit(s, 5); // another wrong digit
+
+    s = game.undo(s);
+    assert.equal(s.values[78], 9, "the last step is undone");
+    s = game.undo(s);
+    assert.equal(s.values[EMPTY_CELL], RIGHT, "the step that placed the correct digit is skipped...");
+    assert.equal(s.values[78], 0, "...and the one before it undone");
+    assert.equal(s.notes[3], 0, "the correct digit's peer doesn't get its note back");
+
+    s = game.undo(s); // only the note step is left, and its note is still ruled out
+    assert.equal(s.values[EMPTY_CELL], RIGHT);
+    assert.equal(s.history.length, 0);
+    assert.equal(game.undo(s), s, "nothing left to undo");
+});
+
+test("undo with only correct digits left to undo empties the history", () => {
+    let s = game.selectCell(newGame(), EMPTY_CELL);
+    s = game.enterDigit(s, RIGHT);
+    const undone = game.undo(s);
+    assert.equal(undone.values, s.values);
+    assert.equal(undone.history.length, 0);
+});
+
+test("a pad digit on a locked cell highlights that digit until the selection moves", () => {
+    let s = game.selectCell(newGame(), GIVEN_CELL);
+    assert.equal(s.highlight, null);
+    s = game.enterDigit(s, 5);
+    assert.equal(s.highlight, 5);
+    assert.equal(s.history.length, 0, "highlighting is not an undo step");
+    assert.equal(game.enterDigit(s, 5), s, "same digit again changes nothing");
+    s = game.enterDigit(s, 9); // the cell's own digit works too
+    assert.equal(s.highlight, 9);
+    s = game.selectCell(s, EMPTY_CELL);
+    assert.equal(s.highlight, null, "moving the selection clears it");
+    assert.equal(game.enterDigit(s, WRONG).highlight, null, "an editable cell gets the digit instead");
 });
 
 test("moveSelection moves within the board and clamps at the edges", () => {
@@ -99,8 +162,8 @@ test("entering a digit sets the value, clears notes and records history", () => 
 test("no-op actions do not add undo history", () => {
     let s = game.selectCell(newGame(), EMPTY_CELL);
     assert.equal(game.clearSelected(s), s, "clearing an empty cell is a no-op");
-    s = game.enterDigit(s, 4);
-    assert.equal(game.enterDigit(s, 4), s, "re-entering the same digit is a no-op");
+    s = game.enterDigit(s, WRONG);
+    assert.equal(game.enterDigit(s, WRONG), s, "re-entering the same digit is a no-op");
 });
 
 test("placing a digit removes that note from peers only, and undo restores it", () => {
@@ -108,21 +171,21 @@ test("placing a digit removes that note from peers only, and undo restores it", 
     let s = newGame();
     s = game.toggleNotesMode(s);
     for (const i of [3, 11, 72, 78]) {
-        s = game.toggleNote(s, i, 4);
+        s = game.toggleNote(s, i, WRONG);
         s = game.toggleNote(s, i, 2);
     }
     s = game.toggleNotesMode(s);
     s = game.selectCell(s, EMPTY_CELL);
-    s = game.enterDigit(s, 4);
+    s = game.enterDigit(s, WRONG);
 
     for (const peer of [3, 11, 72]) {
-        assert.ok(!game.hasNote(s.notes[peer], 4), `note 4 removed from peer ${peer}`);
+        assert.ok(!game.hasNote(s.notes[peer], WRONG), `note removed from peer ${peer}`);
         assert.ok(game.hasNote(s.notes[peer], 2), `other notes kept on peer ${peer}`);
     }
-    assert.ok(game.hasNote(s.notes[78], 4), "non-peer keeps its note");
+    assert.ok(game.hasNote(s.notes[78], WRONG), "non-peer keeps its note");
 
     s = game.undo(s);
-    assert.ok(game.hasNote(s.notes[3], 4), "undo brings the removed note back");
+    assert.ok(game.hasNote(s.notes[3], WRONG), "undo brings the removed note back");
 });
 
 test("a digit with all nine placed can't be entered", () => {
@@ -149,17 +212,17 @@ test("undo history is capped at MAX_HISTORY", () => {
 
 test("notes cannot be added to a filled cell", () => {
     let s = game.selectCell(newGame(), EMPTY_CELL);
-    s = game.enterDigit(s, 4);
+    s = game.enterDigit(s, WRONG);
     s = game.toggleNotesMode(s);
     assert.equal(game.enterDigit(s, 5), s);
 });
 
 test("undo restores the previous board", () => {
     let s = game.selectCell(newGame(), EMPTY_CELL);
-    s = game.enterDigit(s, 4);
+    s = game.enterDigit(s, WRONG);
     s = game.enterDigit(s, 7);
     s = game.undo(s);
-    assert.equal(s.values[EMPTY_CELL], 4);
+    assert.equal(s.values[EMPTY_CELL], WRONG);
     s = game.undo(s);
     assert.equal(s.values[EMPTY_CELL], 0);
     assert.equal(game.undo(s), s, "undo with empty history is a no-op");

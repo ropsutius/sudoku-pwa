@@ -55,7 +55,8 @@ export function deserialize(json) {
         notesMode: notesMode === true,
         won: isValidGrid(values, true),
         // Games saved before the timer existed start from zero.
-        elapsed: isDuration(elapsed) ? elapsed : 0
+        elapsed: isDuration(elapsed) ? elapsed : 0,
+        highlight: null
     };
 }
 
