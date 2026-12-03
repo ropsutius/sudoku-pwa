@@ -143,9 +143,23 @@ export function initUI({ onNewGame, onContinue, onMenu, onPlayAgain, onAction })
     });
 }
 
+/** Closes the open confirm dialog as cancelled; null when no dialog is open. */
+let cancelOpenDialog = null;
+
+/** Cancel the open confirm dialog (e.g. on the phone's Back button). Returns false if none was open. */
+export function dismissConfirm() {
+    if (!cancelOpenDialog) return false;
+    cancelOpenDialog();
+    return true;
+}
+
+export function isConfirmOpen() {
+    return cancelOpenDialog !== null;
+}
+
 /**
  * In-app replacement for window.confirm (a bottom sheet on phones).
- * Resolves true for OK, false for Cancel, a tap on the backdrop or Esc.
+ * Resolves true for OK, false for Cancel, a tap on the backdrop, Esc or dismissConfirm().
  */
 export function confirm(message, { okLabel = "OK", cancelLabel = "Cancel" } = {}) {
     const { confirmDialog, confirmMessage, confirmOkBtn, confirmCancelBtn } = elements;
@@ -157,6 +171,7 @@ export function confirm(message, { okLabel = "OK", cancelLabel = "Cancel" } = {}
 
     return new Promise(resolve => {
         const close = result => {
+            cancelOpenDialog = null;
             confirmDialog.classList.add("hidden");
             confirmOkBtn.removeEventListener("click", onOk);
             confirmCancelBtn.removeEventListener("click", onCancel);
@@ -173,6 +188,7 @@ export function confirm(message, { okLabel = "OK", cancelLabel = "Cancel" } = {}
             if (event.key === "Escape") close(false);
         };
 
+        cancelOpenDialog = onCancel;
         confirmOkBtn.addEventListener("click", onOk);
         confirmCancelBtn.addEventListener("click", onCancel);
         confirmDialog.addEventListener("click", onBackdrop);
@@ -201,6 +217,10 @@ export function showMenu({ canContinue }) {
     elements.mainMenu.classList.remove("hidden");
 }
 
+export function isGameScreenVisible() {
+    return !elements.gameScreen.classList.contains("hidden");
+}
+
 export function showGameScreen() {
     elements.mainMenu.classList.add("hidden");
     elements.gameScreen.classList.remove("hidden");
@@ -210,7 +230,7 @@ export function setMenuEnabled(enabled) {
     elements.startBtn.disabled = !enabled;
     elements.continueBtn.disabled = !enabled;
     elements.winNewGameBtn.disabled = !enabled;
-    elements.menuBtn.disabled = !enabled;
+    // The game bar's Menu button stays usable, so a slow puzzle load never traps you on the loading screen.
 }
 
 export function setStatus(message, kind = "") {

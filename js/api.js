@@ -1,9 +1,21 @@
 // Puzzle loading: the serverless puzzle service first, a locally generated puzzle as fallback.
 import { generatePuzzle } from "./generator.js";
+import { isValidGrid } from "./game.js";
 
 const PUZZLE_ENDPOINT = "api/puzzle";
 const FETCH_TIMEOUT_MS = 6000;
 const GRID_PATTERN = /^[0-9]{81}$/;
+
+/**
+ * True when the puzzle can be won: the solution is a complete, rule-abiding grid and every given matches it.
+ * Guards against a puzzle service sending givens that clash, which would make the game unwinnable.
+ */
+export function isPlayablePuzzle(puzzle, solution) {
+    if (!GRID_PATTERN.test(puzzle) || !GRID_PATTERN.test(solution)) return false;
+    const givens = Array.from(puzzle, Number);
+    const answer = Array.from(solution, Number);
+    return isValidGrid(answer, true) && givens.every((v, i) => v === 0 || v === answer[i]);
+}
 
 export async function fetchPuzzle(difficulty) {
     const controller = new AbortController();
@@ -17,8 +29,8 @@ export async function fetchPuzzle(difficulty) {
             throw new Error(`Puzzle service responded ${response.status}`);
         }
         const data = await response.json();
-        if (!GRID_PATTERN.test(data.puzzle) || !GRID_PATTERN.test(data.solution)) {
-            throw new Error("Puzzle service returned an unexpected format");
+        if (!isPlayablePuzzle(data?.puzzle, data?.solution)) {
+            throw new Error("Puzzle service returned an invalid puzzle");
         }
         return { puzzle: data.puzzle, solution: data.solution };
     } finally {
