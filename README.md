@@ -6,7 +6,9 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 - **Three difficulty levels**: Easy, Medium and Hard
 - **Fresh puzzles** from an external puzzle API, fetched through a small serverless proxy so the API key never reaches the browser
 - **Local puzzle generator** as a fallback when the puzzle service is unreachable (offline, server down) – every generated puzzle has exactly one solution
-- **Notes (pencil marks)**, **Clear** and **Undo**
+- **Notes (pencil marks)**, **Clear** and **Undo** – placing a number removes that note from its row, column and box automatically
+- **Finished numbers are disabled** on the number pad once all nine are placed
+- **Progress is saved** automatically – a refresh or closed app picks up where you left off via **Continue**
 - **Highlighting**: selected row/column, every cell with the same number, and rule conflicts in red
 - **Win detection** with a completion screen, plus Menu / Continue / New Game flow
 - **Keyboard controls** (see below)
@@ -22,7 +24,8 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 | `js/generator.js` | Solver and unique-solution puzzle generator (no DOM) |
 | `js/api.js` | Loads a puzzle from the service, falls back to the generator |
 | `js/ui.js` | DOM layer – builds the board once and renders it from state |
-| `test/` | Unit tests for `game.js` and `generator.js` (`npm test`) |
+| `js/storage.js` | Saves/restores the game in progress via `localStorage` (validated on load) |
+| `test/` | Unit tests for `game.js`, `generator.js` and `storage.js` (`npm test`) |
 | `api/puzzle.js` | Vercel serverless function that calls the puzzle API with the secret key |
 | `service-worker.js` | Caches the app shell; bump `CACHE_VERSION` when shell files change |
 | `manifest.json`, `icons/` | PWA metadata and icons |
@@ -52,4 +55,4 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 | Esc | Deselect |
 
 ## TODO
-Saving progress, auto-removing notes, disabling completed numbers.
+Accessibility pass, CSS cleanup, timer / mistake counter / hints, CI and linting.

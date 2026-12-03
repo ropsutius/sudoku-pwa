@@ -100,6 +100,50 @@ test("no-op actions do not add undo history", () => {
     assert.equal(game.enterDigit(s, 4), s, "re-entering the same digit is a no-op");
 });
 
+test("placing a digit removes that note from peers only, and undo restores it", () => {
+    // Empty cells in PUZZLE that are peers of cell 0: 3 (row), 11 (box), 72 (column). 78 shares no unit with 0.
+    let s = newGame();
+    s = game.toggleNotesMode(s);
+    for (const i of [3, 11, 72, 78]) {
+        s = game.toggleNote(s, i, 4);
+        s = game.toggleNote(s, i, 2);
+    }
+    s = game.toggleNotesMode(s);
+    s = game.selectCell(s, EMPTY_CELL);
+    s = game.enterDigit(s, 4);
+
+    for (const peer of [3, 11, 72]) {
+        assert.ok(!game.hasNote(s.notes[peer], 4), `note 4 removed from peer ${peer}`);
+        assert.ok(game.hasNote(s.notes[peer], 2), `other notes kept on peer ${peer}`);
+    }
+    assert.ok(game.hasNote(s.notes[78], 4), "non-peer keeps its note");
+
+    s = game.undo(s);
+    assert.ok(game.hasNote(s.notes[3], 4), "undo brings the removed note back");
+});
+
+test("a digit with all nine placed can't be entered", () => {
+    let s = newGame();
+    const counts = game.digitCounts(s.values);
+    const digit = [1, 2, 3, 4, 5, 6, 7, 8, 9].find(d => counts[d] === Math.max(...counts.slice(1)));
+    // Fill the remaining spots of that digit from the solution.
+    const solution = game.parseGrid(SOLUTION);
+    solution.forEach((v, i) => {
+        if (v === digit && s.values[i] === 0) s = game.setValue(s, i, v);
+    });
+    assert.equal(game.remainingCount(s, digit), 0);
+
+    s = game.selectCell(s, s.values.indexOf(0));
+    assert.equal(game.enterDigit(s, digit), s, "value entry blocked");
+    assert.equal(game.enterDigit(game.toggleNotesMode(s), digit).notes, s.notes, "note entry blocked");
+});
+
+test("undo history is capped at MAX_HISTORY", () => {
+    let s = game.selectCell(newGame(), EMPTY_CELL);
+    for (let n = 0; n < game.MAX_HISTORY + 20; n++) s = game.enterDigit(s, (n % 2) + 1);
+    assert.equal(s.history.length, game.MAX_HISTORY);
+});
+
 test("notes cannot be added to a filled cell", () => {
     let s = game.selectCell(newGame(), EMPTY_CELL);
     s = game.enterDigit(s, 4);

@@ -1,5 +1,5 @@
 // DOM layer: builds the board once and re-renders it from game state. Holds no game state itself.
-import { CELL_COUNT, rowOf, colOf, hasNote, findConflicts } from "./game.js";
+import { CELL_COUNT, rowOf, colOf, hasNote, findConflicts, digitCounts } from "./game.js";
 
 const $ = id => document.getElementById(id);
 
@@ -26,6 +26,15 @@ const DIFFICULTY_NAMES = { easy: "Easy", medium: "Medium", hard: "Hard" };
 
 /** Per-cell DOM references, indexed 0-80. */
 const cells = [];
+
+/** Digit pad buttons, indexed 1-9. */
+const digitButtons = [];
+
+function collectDigitButtons() {
+    for (const btn of elements.numberPad.querySelectorAll(".pad-btn:not(.function)")) {
+        digitButtons[Number(btn.dataset.value)] = btn;
+    }
+}
 
 function buildGrid() {
     elements.grid.innerHTML = "";
@@ -95,6 +104,7 @@ const isGameActive = () =>
  */
 export function initUI({ onNewGame, onContinue, onMenu, onPlayAgain, onAction }) {
     buildGrid();
+    collectDigitButtons();
 
     elements.startBtn.addEventListener("click", onNewGame);
     elements.continueBtn.addEventListener("click", onContinue);
@@ -126,6 +136,10 @@ export function initUI({ onNewGame, onContinue, onMenu, onPlayAgain, onAction })
 
 export function getDifficulty() {
     return elements.difficulty.value;
+}
+
+export function setDifficulty(difficulty) {
+    elements.difficulty.value = difficulty;
 }
 
 export function showMenu({ canContinue }) {
@@ -185,6 +199,11 @@ export function render(state) {
     // Keep keyboard focus on the selected cell when the selection moves via arrow keys.
     if (sel !== null && document.activeElement?.classList.contains("cell") && document.activeElement !== cells[sel].el) {
         cells[sel].el.focus();
+    }
+
+    const counts = digitCounts(state.values);
+    for (let d = 1; d <= 9; d++) {
+        digitButtons[d].disabled = state.won || counts[d] >= 9;
     }
 
     elements.difficultyLabel.textContent = DIFFICULTY_NAMES[state.difficulty] ?? "";
