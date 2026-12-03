@@ -224,6 +224,11 @@ header p {
     box-shadow: inset 0 0 0 1px rgba(124, 137, 255, 0.55) !important;
 }
 
+.pad-btn:not(.function):disabled {
+    opacity: 0.22;
+    cursor: default;
+}
+
 /* Digits typed in notes mode become pencil marks – tint the pad so the mode is obvious. */
 .number-pad:has(.pad-btn.function.active) .pad-btn:not(.function) {
     color: #aab6ff;

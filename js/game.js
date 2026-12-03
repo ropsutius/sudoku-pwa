@@ -15,6 +15,9 @@
 
 export const CELL_COUNT = 81;
 
+/** Undo steps kept; older ones are dropped so memory and saved games stay small. */
+export const MAX_HISTORY = 200;
+
 export const rowOf = i => Math.floor(i / 9);
 export const colOf = i => i % 9;
 export const boxOf = i => Math.floor(rowOf(i) / 3) * 3 + Math.floor(colOf(i) / 3);
@@ -67,7 +70,7 @@ function commit(state, values, notes) {
         ...state,
         values,
         notes,
-        history: [...state.history, { values: state.values, notes: state.notes }],
+        history: [...state.history, { values: state.values, notes: state.notes }].slice(-MAX_HISTORY),
         won: isValidGrid(values, true)
     };
 }
@@ -98,6 +101,11 @@ export function setValue(state, index, digit) {
     const notes = [...state.notes];
     values[index] = digit;
     notes[index] = 0;
+    // The digit can no longer go anywhere else in this row, column or box – drop those pencil marks.
+    if (digit !== 0) {
+        const bit = ~(1 << digit);
+        for (const p of PEERS[index]) notes[p] &= bit;
+    }
     return commit(state, values, notes);
 }
 
@@ -118,9 +126,21 @@ export function clearCell(state, index) {
     return commit(state, values, notes);
 }
 
-/** Number-pad digit on the selected cell, honouring notes mode. */
+/** How many times each digit appears on the board, indexed 1-9 (index 0 counts empty cells). */
+export function digitCounts(values) {
+    const counts = new Array(10).fill(0);
+    for (const v of values) counts[v]++;
+    return counts;
+}
+
+/** How many more of this digit can be placed (0 once all nine are on the board). */
+export function remainingCount(state, digit) {
+    return Math.max(0, 9 - digitCounts(state.values)[digit]);
+}
+
+/** Number-pad digit on the selected cell, honouring notes mode. Digits with all nine placed are disabled. */
 export function enterDigit(state, digit) {
-    if (state.selected === null) return state;
+    if (state.selected === null || remainingCount(state, digit) === 0) return state;
     return state.notesMode
         ? toggleNote(state, state.selected, digit)
         : setValue(state, state.selected, digit);

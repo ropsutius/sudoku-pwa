@@ -2,6 +2,7 @@
 import * as game from "./game.js";
 import * as ui from "./ui.js";
 import { loadPuzzle } from "./api.js";
+import { saveGame, loadGame, clearSavedGame } from "./storage.js";
 
 let state = null;
 let loading = false;
@@ -10,6 +11,9 @@ function update(next) {
     if (next === state) return;
     state = next;
     ui.render(state);
+    // A finished game has nothing left to continue.
+    if (state.won) clearSavedGame();
+    else saveGame(state);
 }
 
 const gameInProgress = () => state !== null && !state.won;
@@ -59,6 +63,15 @@ ui.initUI({
     onPlayAgain: () => startGame(state.difficulty),
     onAction: dispatch
 });
+
+// Pick up a game left unfinished in an earlier visit; the menu then offers Continue.
+const saved = loadGame();
+if (saved) {
+    state = saved;
+    ui.render(state);
+    ui.setDifficulty(state.difficulty);
+    ui.showMenu({ canContinue: true });
+}
 
 if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("service-worker.js")
