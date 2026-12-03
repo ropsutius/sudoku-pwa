@@ -49,14 +49,14 @@ async function startGame(difficulty) {
     loading = false;
 }
 
-function confirmDiscard() {
-    return !gameInProgress() || state.history.length === 0
-        || window.confirm("Start a new game? Your current progress will be lost.");
+async function confirmDiscard() {
+    if (!gameInProgress() || state.history.length === 0) return true;
+    return ui.confirm("Start a new game? Your current progress will be lost.", { okLabel: "New game" });
 }
 
 ui.initUI({
-    onNewGame: () => {
-        if (confirmDiscard()) startGame(ui.getDifficulty());
+    onNewGame: async () => {
+        if (await confirmDiscard()) startGame(ui.getDifficulty());
     },
     onContinue: () => ui.showGameScreen(),
     onMenu: () => ui.showMenu({ canContinue: gameInProgress() }),
@@ -74,6 +74,19 @@ if (saved) {
 }
 
 if ("serviceWorker" in navigator) {
+    // A page already controlled by a worker that gets a new one means a new version was deployed.
+    // (The worker skips waiting, so this fires as soon as the update is installed.)
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (hadController) ui.showUpdateToast(() => window.location.reload());
+    });
+
     navigator.serviceWorker.register("service-worker.js")
+        .then(registration => {
+            // Installed apps can stay open for days – check for updates whenever they come back to the foreground.
+            document.addEventListener("visibilitychange", () => {
+                if (document.visibilityState === "visible") registration.update().catch(() => {});
+            });
+        })
         .catch(err => console.warn("Service worker registration failed:", err));
 }

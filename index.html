@@ -3,9 +3,15 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Play Sudoku in your browser – easy, medium and hard puzzles, with notes and undo." />
     <meta name="theme-color" content="#0f1421" />
+    <!-- Installed (home screen) app on iOS: full screen, dark translucent status bar, short title -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Sudoku" />
+    <meta name="format-detection" content="telephone=no" />
     <title>Sudoku PWA</title>
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -17,8 +23,6 @@
     <div class="container">
         <div class="main-menu" id="mainMenu">
             <h1>Sudoku</h1>
-            <br>
-            <br>
             <div class="difficulty-label">Select Difficulty</div>
             <div class="menu-controls">
                 <select id="difficulty" class="difficulty-select">
@@ -51,16 +55,16 @@
                 </div>
             </div>
             <div id="numberPad" class="number-pad">
-                <button id="undoBtn" class="pad-btn function undo" data-value="undo">
-                    <img src="icons/undo.png" alt="undo" class="btn-icon">
+                <button id="undoBtn" type="button" class="pad-btn function undo" data-value="undo">
+                    <img src="icons/undo.png" alt="" class="btn-icon">
                     Undo
                 </button>
-                <button id="clearBtn" class="pad-btn function" data-value="">
-                    <img src="icons/eraser.png" alt="clear" class="btn-icon">
+                <button id="clearBtn" type="button" class="pad-btn function" data-value="">
+                    <img src="icons/eraser.png" alt="" class="btn-icon">
                     Clear
                 </button>
-                <button id="notesBtn" class="pad-btn function" data-value="notes">
-                    <img src="icons/edit.png" alt="edit" class="btn-icon">
+                <button id="notesBtn" type="button" class="pad-btn function" data-value="notes">
+                    <img src="icons/edit.png" alt="" class="btn-icon">
                     Notes
                 </button>
                 <button class="pad-btn" data-value="1">1</button>
@@ -72,9 +76,26 @@
                 <button class="pad-btn" data-value="7">7</button>
                 <button class="pad-btn" data-value="8">8</button>
                 <button class="pad-btn" data-value="9">9</button>
-                
             </div>
         </div>
+    </div>
+
+    <div id="confirmDialog" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirmMessage">
+        <div class="modal-card">
+            <p id="confirmMessage" class="modal-message"></p>
+            <div class="modal-actions">
+                <button id="confirmCancelBtn" type="button" class="btn btn-secondary">Cancel</button>
+                <button id="confirmOkBtn" type="button" class="btn btn-primary">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="updateToast" class="toast hidden" role="status">
+        <span>A new version is available.</span>
+        <span class="toast-actions">
+            <button id="updateReloadBtn" type="button" class="link-btn">Reload</button>
+            <button id="updateDismissBtn" type="button" class="link-btn toast-close" aria-label="Dismiss">×</button>
+        </span>
     </div>
 
     <script type="module" src="js/main.js"></script>

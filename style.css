@@ -1,3 +1,9 @@
+/* ==========================================================================
+   Sudoku PWA – mobile-first styles.
+   Base rules target phones; the (min-width: 600px) block at the end adds the
+   framed card layout for tablets and desktops.
+   ========================================================================== */
+
 @font-face {
     font-family: 'Varela Round';
     src: url('fonts/VarelaRound-Regular.ttf') format('truetype');
@@ -14,308 +20,253 @@
     font-display: swap;
 }
 
+:root {
+    /* Backgrounds and surfaces */
+    --bg-top: #252c41;
+    --bg: #0f1421;
+    --bg-deep: #04060d;
+    --surface: rgba(15, 21, 34, 0.94);
+    --surface-raised: rgba(20, 28, 45, 0.98);
+    --cell: rgba(17, 24, 41, 0.95);
+    --cell-given: rgba(26, 34, 56, 0.95);
+    --scrim: rgba(4, 6, 13, 0.6);
+    --line-soft: rgba(255, 255, 255, 0.1);
+
+    /* Text */
+    --text: #e8edf8;
+    --text-strong: #f7f9ff;
+    --text-muted: #8a96ca;
+    --text-soft: #98a0c1;
+
+    /* Accent (indigo); --accent-rgb is for translucent tints */
+    --accent: #7c89ff;
+    --accent-rgb: 124, 137, 255;
+    --accent-light: #aab6ff;
+    --accent-gradient: linear-gradient(135deg, #5d72ff 0%, #8f8cff 100%);
+    --entry: #9fb0ff;
+
+    /* Feedback */
+    --conflict: #ff8a8a;
+    --conflict-rgb: 255, 92, 92;
+    --success: #6ee7a8;
+    --notice: #f3d9a4;
+    --notice-rgb: 243, 190, 90;
+
+    --font-body: 'Quicksand', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --font-display: 'Varela Round', 'Segoe UI', sans-serif;
+
+    /* Board width: full width on phones, capped so the pad still fits on short screens. */
+    --board-max: min(460px, calc(100vh - 290px));
+}
+
+@supports (height: 100dvh) {
+    :root {
+        --board-max: min(460px, calc(100dvh - 290px));
+    }
+}
+
 *, *::before, *::after {
     box-sizing: border-box;
 }
 
+html {
+    background: var(--bg);
+    -webkit-text-size-adjust: 100%;
+    /* No double-tap zoom or pull-to-refresh while playing; pinch zoom stays available. */
+    touch-action: manipulation;
+    overscroll-behavior: none;
+}
+
 body {
-    font-family: 'Quicksand', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: var(--font-body);
     margin: 0;
-    padding: 0;
-    background: radial-gradient(circle at top, #252c41 0%, #0f1421 55%, #04060d 100%);
-    color: #e8edf8;
+    background: radial-gradient(circle at top, var(--bg-top) 0%, var(--bg) 55%, var(--bg-deep) 100%);
+    color: var(--text);
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     justify-content: center;
-    align-items: center;
-}
-
-.container {
-    max-width: 520px;
-    width: 100%;
-    padding: 24px;
-    background: rgba(15, 21, 34, 0.94);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 22px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
-    text-align: center;
-}
-
-header {
-    margin-bottom: 28px;
-}
-
-h1 {
-    margin: 0 0 10px 0;
-    font-size: 2.4em;
-    color: #f7f9ff;
-}
-
-header p {
-    margin: 0;
-    color: #98a0c1;
-    font-style: italic;
-}
-
-#grid {
-    display: grid;
-    grid-template-columns: repeat(9, 1fr);
-    gap: 0;
-    margin: 0 auto;
-    max-width: 460px;
-    border: 3px solid #7c89ff;
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 0 20px rgba(0, 0, 0, 0.3);
-    animation: fadeIn 0.45s ease-in-out;
-    background: rgba(10, 15, 30, 0.8);
-}
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: scale(0.96);
-    }
-    to {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
-
-.cell {
-    aspect-ratio: 1;
-    text-align: center;
-    font-size: 24px;
-    border: 1px solid rgba(124, 137, 255, 0.3);
-    background: rgba(17, 24, 41, 0.95);
-    color: #f2f5ff;
-    transition: all 0.1s ease;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-    user-select: none;
-    position: relative;
+    overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
 }
 
-.cell.fixed {
-    background: rgba(26, 34, 56, 0.95);
-}
-
-.cell:nth-child(9n+3),
-.cell:nth-child(9n+6) {
-    border-right: 2px solid rgba(124, 137, 255, 0.6);
-}
-
-.cell:nth-child(n+19):nth-child(-n+27),
-.cell:nth-child(n+46):nth-child(-n+54),
-.cell:nth-child(n+73):nth-child(-n+81) {
-    border-bottom: 2px solid rgba(124, 137, 255, 0.6);
-}
-
-/* Focus follows the selection, so the selected-cell style doubles as the focus indicator. */
-.cell:focus {
-    outline: none;
-}
-
-@media (hover: hover) {
-    .cell:hover {
-        background: rgba(108, 122, 255, 0.15);
-    }
-}
-
-.cell.row-highlight,
-.cell.col-highlight {
-    background: rgba(119, 137, 255, 0.2);
-}
-
-.cell.same-value {
-    background: rgba(124, 137, 255, 0.42);
-}
-
-.cell.selected {
-    background: rgba(124, 137, 255, 0.3);
-    box-shadow: inset 0 0 0 2px #f7f9ff, inset 0 0 0 4px rgba(93, 114, 255, 0.45);
-}
-
-.cell.conflict {
-    background: rgba(255, 92, 92, 0.18);
-}
-
-.cell.conflict .main-value {
-    color: #ff8a8a;
-}
-
-.number-pad {
-    display: grid;
-    grid-template-columns: repeat(9, minmax(0, 1fr));
-    grid-template-rows: auto auto;
-    gap: 10px;
-    margin-top: 16px;
-    padding: 12px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 18px;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-
-.pad-btn {
-    font-family: 'Quicksand', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    font-size: 32px;
-    color: #f2f5ff;
-    border: none;
-    background: rgba(0, 0, 0, 0);
-    cursor: pointer;
-    transition: transform 0.1s ease, background 0.1s ease, box-shadow 0.1s ease;
-    aspect-ratio: auto;
-    outline: none;
-    padding: 8px 0;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    appearance: none;
+button {
     -webkit-tap-highlight-color: transparent;
 }
 
-.pad-btn:focus,
-.pad-btn:focus-visible,
-.pad-btn:active {
-    outline: none !important;
-    box-shadow: none !important;
-    -webkit-outline: none !important;
-    -webkit-tap-highlight-color: transparent !important;
+/* Mouse/touch focus shows no ring; keyboard focus (focus-visible) gets a clear outline. */
+button:focus,
+select:focus {
+    outline: none;
 }
 
-.pad-btn.function {
-    grid-column: span 3;
-    color: #f2f5ff;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    font-size: 9px;
-    padding: 8px 0;
-    aspect-ratio: auto;
-    background: none;
-    border: none;
-    box-shadow: none;
-}
-
-.pad-btn.function:hover {
-    opacity: 0.8;
-}
-
-.pad-btn.function:focus,
-.pad-btn.function:focus-visible,
-.pad-btn.function:active {
-    outline: none !important;
-    box-shadow: none !important;
-    -webkit-tap-highlight-color: transparent !important;
-}
-
-.pad-btn.function.active {
-    opacity: 1;
-    color: #c5ceff;
-    background: rgba(124, 137, 255, 0.22);
-    border-radius: 12px;
-    box-shadow: inset 0 0 0 1px rgba(124, 137, 255, 0.55) !important;
-}
-
-.pad-btn:not(.function):disabled {
-    opacity: 0.22;
-    cursor: default;
-}
-
-/* Digits typed in notes mode become pencil marks – tint the pad so the mode is obvious. */
-.number-pad:has(.pad-btn.function.active) .pad-btn:not(.function) {
-    color: #aab6ff;
-    font-size: 24px;
-}
-
-.pad-btn.function.undo:hover:not(:disabled) {
-    opacity: 0.8;
-}
-
-.pad-btn.function.undo:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-}
-
-@media (min-width: 601px) {
-    .number-pad {
-        grid-template-columns: repeat(9, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 600px) {
-    .number-pad {
-        grid-template-columns: repeat(9, minmax(0, 1fr));
-    }
-}
-
-.cell .main-value {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 24px;
-    color: #9fb0ff;
-    pointer-events: none;
-}
-
-/* Givens: brighter and in the rounder display font, so they stand apart from player entries. */
-.cell.fixed .main-value {
-    font-family: 'Varela Round', 'Segoe UI', sans-serif;
-    color: #f7f9ff;
-}
-
-.cell .notes {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    font-size: 8px;
-    line-height: 8px;
-    color: rgba(255, 255, 255, 0.6);
-    pointer-events: none;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    padding: 1px;
-    box-sizing: border-box;
-}
-
-.cell .notes span {
-    text-align: center;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.pad-btn .btn-icon {
-    width: 18px;
-    height: 18px;
-    object-fit: contain;
-    filter: brightness(0) invert(1) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+button:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 .hidden {
     display: none !important;
 }
 
+/* ---------- App shell ---------- */
+
+.container {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+    /* Clear the notch / status bar and the home indicator when installed. */
+    padding:
+        calc(env(safe-area-inset-top) + 12px)
+        calc(env(safe-area-inset-right) + 10px)
+        calc(env(safe-area-inset-bottom) + 12px)
+        calc(env(safe-area-inset-left) + 10px);
+}
+
+/* ---------- Main menu ---------- */
+
+.main-menu {
+    margin: auto 0;
+    padding: 24px 0;
+}
+
+h1 {
+    margin: 0 0 40px;
+    font-size: 2.4em;
+    color: var(--text-strong);
+}
+
+.difficulty-label {
+    font-size: 0.95rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+}
+
+.menu-controls {
+    display: flex;
+    flex-direction: column;
+    row-gap: 48px;
+    align-items: center;
+}
+
+.menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    align-items: center;
+}
+
+.difficulty-select {
+    padding: 12px 18px;
+    font-family: inherit;
+    font-size: 16px; /* 16px+ stops iOS zooming in when the picker opens */
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 24px;
+    background: var(--surface-raised);
+    color: var(--text);
+    cursor: pointer;
+    width: 100%;
+    max-width: 240px;
+}
+
+.difficulty-select:focus {
+    border-color: rgba(var(--accent-rgb), 0.45);
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.12);
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+    padding: 14px 26px;
+    font-family: inherit;
+    font-size: 15px;
+    border: none;
+    border-radius: 26px;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.1s ease, box-shadow 0.1s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    width: 100%;
+    max-width: 260px;
+}
+
+.btn:active {
+    transform: scale(0.98);
+}
+
+.btn-primary {
+    background: var(--accent-gradient);
+    color: #fff;
+    box-shadow: 0 12px 24px rgba(93, 114, 255, 0.28);
+}
+
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.06);
+    color: #d2daf7;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.link-btn {
+    font: inherit;
+    font-size: 1rem;
+    color: var(--accent-light);
+    background: none;
+    border: none;
+    /* Generous hit area for a small text link. */
+    min-height: 44px;
+    padding: 8px 12px 8px 4px;
+    cursor: pointer;
+}
+
+.link-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* ---------- Game screen ---------- */
+
+#gameScreen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.game-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.game-difficulty {
+    font-size: 0.8rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding-right: 4px;
+}
+
 .status {
-    margin: 0 auto 14px;
-    max-width: 460px;
-    padding: 10px 14px;
+    margin: 0 auto 10px;
+    width: 100%;
+    max-width: var(--board-max);
+    padding: 8px 12px;
     border-radius: 12px;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     color: #c9d1f0;
-    background: rgba(124, 137, 255, 0.1);
-    border: 1px solid rgba(124, 137, 255, 0.25);
+    background: rgba(var(--accent-rgb), 0.1);
+    border: 1px solid rgba(var(--accent-rgb), 0.25);
 }
 
 .status.loading::after {
@@ -332,64 +283,231 @@ header p {
 }
 
 .status.notice {
-    color: #f3d9a4;
-    background: rgba(243, 190, 90, 0.08);
-    border-color: rgba(243, 190, 90, 0.3);
+    color: var(--notice);
+    background: rgba(var(--notice-rgb), 0.08);
+    border-color: rgba(var(--notice-rgb), 0.3);
 }
 
 @keyframes spin {
     to { transform: rotate(360deg); }
 }
 
-.menu-buttons {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+@keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
 }
 
-.game-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin: -6px 0 12px;
-}
-
-.link-btn {
-    font: inherit;
-    font-size: 0.95rem;
-    color: #aab6ff;
-    background: none;
-    border: none;
-    padding: 6px 4px;
-    cursor: pointer;
-}
-
-.link-btn:hover:not(:disabled) {
-    color: #fff;
-}
-
-.link-btn:disabled {
-    opacity: 0.4;
-    cursor: default;
-}
-
-.game-difficulty {
-    font-size: 0.8rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #8a96ca;
-}
+/* ---------- Board ---------- */
 
 .board {
     position: relative;
-    max-width: 460px;
-    margin: 0 auto;
+    width: 100%;
+    max-width: var(--board-max);
+    /* Centred in the space between the top bar and the pad; at least 12px above the pad. */
+    margin: auto auto 12px;
+}
+
+#grid {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    width: 100%;
+    border: 3px solid var(--accent);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px var(--line-soft), inset 0 0 20px rgba(0, 0, 0, 0.3);
+    animation: fadeIn 0.45s ease-in-out;
+    background: rgba(10, 15, 30, 0.8);
+    /* No text selection or iOS long-press callout while tapping cells. */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
 }
 
 #grid.solved {
-    border-color: #6ee7a8;
+    border-color: var(--success);
     transition: border-color 0.4s ease;
 }
+
+.cell {
+    aspect-ratio: 1;
+    position: relative;
+    border: 1px solid rgba(var(--accent-rgb), 0.3);
+    background: var(--cell);
+    transition: background-color 0.1s ease;
+    cursor: pointer;
+}
+
+.cell:focus {
+    outline: none; /* the selected-cell style is the focus indicator */
+}
+
+.cell.fixed {
+    background: var(--cell-given);
+}
+
+.cell:nth-child(9n+3),
+.cell:nth-child(9n+6) {
+    border-right: 2px solid rgba(var(--accent-rgb), 0.6);
+}
+
+.cell:nth-child(n+19):nth-child(-n+27),
+.cell:nth-child(n+46):nth-child(-n+54) {
+    border-bottom: 2px solid rgba(var(--accent-rgb), 0.6);
+}
+
+.cell.row-highlight,
+.cell.col-highlight {
+    background: rgba(119, 137, 255, 0.2);
+}
+
+.cell.same-value {
+    background: rgba(var(--accent-rgb), 0.42);
+}
+
+.cell.selected {
+    background: rgba(var(--accent-rgb), 0.3);
+    box-shadow: inset 0 0 0 2px var(--text-strong), inset 0 0 0 4px rgba(93, 114, 255, 0.45);
+}
+
+.cell.conflict {
+    background: rgba(var(--conflict-rgb), 0.18);
+}
+
+.cell .main-value {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    /* Scales with the screen: ~23px on a 375px phone, capped at 26px. */
+    font-size: clamp(18px, 6.2vw, 26px);
+    color: var(--entry);
+    pointer-events: none;
+}
+
+/* Givens: brighter and in the rounder display font, so they stand apart from player entries. */
+.cell.fixed .main-value {
+    font-family: var(--font-display);
+    color: var(--text-strong);
+}
+
+.cell.conflict .main-value {
+    color: var(--conflict);
+}
+
+.cell .notes {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 1px;
+    /* ~11px on a 375px phone so pencil marks stay readable. */
+    font-size: clamp(9px, 2.9vw, 12px);
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.72);
+    pointer-events: none;
+}
+
+.cell .notes span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (hover: hover) {
+    .cell:hover {
+        background: rgba(108, 122, 255, 0.15);
+    }
+}
+
+/* ---------- Number pad ---------- */
+
+.number-pad {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    width: 100%;
+    max-width: var(--board-max);
+    /* Sits at the bottom of the screen, within thumb reach. */
+    margin: auto auto 0;
+    padding: 6px 2px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line-soft);
+    border-radius: 18px;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.pad-btn {
+    font-family: var(--font-body);
+    /* Digit buttons touch edge to edge, so each column is one big tap target. */
+    font-size: clamp(26px, 8vw, 32px);
+    color: #f2f5ff;
+    min-height: 56px;
+    padding: 0;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.1s ease, transform 0.1s ease;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.pad-btn:active:not(:disabled) {
+    background: rgba(var(--accent-rgb), 0.18);
+    transform: scale(0.94);
+}
+
+.pad-btn:not(.function):disabled {
+    opacity: 0.22;
+    cursor: default;
+}
+
+.pad-btn.function {
+    grid-column: span 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 52px;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.pad-btn.function:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.pad-btn.function.active {
+    color: #c5ceff;
+    background: rgba(var(--accent-rgb), 0.22);
+    box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.55);
+}
+
+/* Digits typed in notes mode become pencil marks – tint the pad so the mode is obvious. */
+.number-pad:has(.pad-btn.function.active) .pad-btn:not(.function) {
+    color: var(--accent-light);
+    font-size: clamp(20px, 6vw, 24px);
+}
+
+.pad-btn .btn-icon {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    filter: brightness(0) invert(1) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+}
+
+@media (hover: hover) {
+    .pad-btn:hover:not(:disabled) {
+        background: rgba(var(--accent-rgb), 0.1);
+    }
+}
+
+/* ---------- Win overlay ---------- */
 
 .win-overlay {
     position: absolute;
@@ -407,7 +525,9 @@ header p {
     flex-direction: column;
     align-items: center;
     gap: 12px;
-    padding: 28px 24px;
+    width: 80%;
+    max-width: 300px;
+    padding: 28px 20px;
     background: rgba(15, 21, 34, 0.97);
     border: 1px solid rgba(110, 231, 168, 0.35);
     border-radius: 18px;
@@ -415,124 +535,159 @@ header p {
 }
 
 .win-title {
-    font-family: 'Varela Round', 'Segoe UI', sans-serif;
+    font-family: var(--font-display);
     font-size: 2rem;
-    color: #6ee7a8;
+    color: var(--success);
 }
 
 .win-detail {
-    color: #98a0c1;
+    color: var(--text-soft);
     margin-bottom: 8px;
 }
 
-.win-card .btn {
-    min-width: 180px;
-}
+/* ---------- Confirm dialog (bottom sheet on phones) ---------- */
 
-.difficulty-label {
-    font-size: 0.95rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #8a96ca;
-    margin-bottom: 14px;
-}
-
-.menu-controls {
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
     display: flex;
-    flex-direction: column;
-    row-gap: 48px;
+    align-items: flex-end;
     justify-content: center;
+    background: var(--scrim);
+    animation: fadeInScrim 0.2s ease-out;
+}
+
+.modal-card {
+    width: 100%;
+    max-width: 520px;
+    padding: 24px calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 20px);
+    background: var(--surface-raised);
+    border: 1px solid var(--line-soft);
+    border-bottom: none;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.45);
+    animation: slideUp 0.22s ease-out;
+}
+
+.modal-message {
+    margin: 0 0 20px;
+    font-size: 1.05rem;
+    color: var(--text);
+    line-height: 1.4;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.modal-actions .btn {
+    flex: 1;
+    max-width: none;
+    padding: 14px 12px;
+}
+
+@keyframes fadeInScrim {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}
+
+/* ---------- Update toast ---------- */
+
+.toast {
+    position: fixed;
+    z-index: 20;
+    top: calc(env(safe-area-inset-top) + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 24px);
+    max-width: 420px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 6px 6px 16px;
+    background: var(--surface-raised);
+    border: 1px solid rgba(var(--accent-rgb), 0.45);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    font-size: 0.9rem;
+    color: var(--text);
+    text-align: left;
+}
+
+.toast-actions {
+    display: flex;
     align-items: center;
 }
 
-.difficulty-select {
-    padding: 12px 18px;
-    font-size: 15px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 24px;
-    background: rgba(20, 28, 45, 0.98);
-    color: #e8edf8;
-    cursor: pointer;
-    transition: all 0.1s ease;
-    width: 100%;
-    max-width: 240px;
-    -webkit-tap-highlight-color: transparent;
+.toast .link-btn {
+    font-weight: bold;
 }
 
-.difficulty-select:focus,
-.difficulty-select:active {
-    outline: none;
-    border-color: rgba(124, 137, 255, 0.45);
-    box-shadow: 0 0 0 3px rgba(124, 137, 255, 0.12);
-    -webkit-tap-highlight-color: transparent !important;
+.toast .toast-close {
+    min-width: 44px;
+    padding: 8px;
+    font-size: 1.4rem;
+    line-height: 1;
+    color: var(--text-muted);
 }
 
-.controls {
-    display: flex;
-    justify-content: center;
-    gap: 14px;
-}
+/* ==========================================================================
+   Tablets and desktops: framed card, centred on the page.
+   ========================================================================== */
 
-.btn {
-    padding: 14px 26px;
-    font-size: 15px;
-    border: none;
-    border-radius: 26px;
-    cursor: pointer;
-    transition: all 0.1s ease;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    min-width: 200px;
-}
-
-.btn-primary {
-    background: linear-gradient(135deg, #5d72ff 0%, #8f8cff 100%);
-    color: #fff;
-    box-shadow: 0 12px 24px rgba(93, 114, 255, 0.28);
-}
-
-.btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 14px 26px rgba(93, 114, 255, 0.35);
-}
-
-.btn-secondary {
-    background: rgba(255, 255, 255, 0.06);
-    color: #d2daf7;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #fff;
-    transform: translateY(-2px);
-}
-
-@media (max-width: 600px) {
-    .container {
-        margin: 12px;
-        padding: 18px;
-    }
-
-    h1 {
-        font-size: 2em;
-    }
-
-    #grid {
-        max-width: 100%;
-    }
-
-    .cell {
-        font-size: 16px;
-    }
-
-    .controls {
-        flex-direction: column;
+@media (min-width: 600px) {
+    body {
         align-items: center;
     }
 
-    .btn {
-        width: 100%;
-        max-width: 260px;
+    .container {
+        margin: 24px;
+        padding: 24px;
+        background: var(--surface);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 22px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .main-menu {
+        padding: 16px 0;
+    }
+
+    .number-pad {
+        margin-top: 16px;
+        padding: 10px 6px;
+    }
+
+    .modal {
+        align-items: center;
+        padding: 24px;
+    }
+
+    .modal-card {
+        max-width: 380px;
+        padding: 24px;
+        border-bottom: 1px solid var(--line-soft);
+        border-radius: 18px;
+        animation: fadeIn 0.2s ease-out;
+    }
+
+    @media (hover: hover) {
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 26px rgba(93, 114, 255, 0.35);
+        }
+
+        .btn-secondary:hover,
+        .link-btn:hover:not(:disabled) {
+            color: #fff;
+        }
     }
 }
