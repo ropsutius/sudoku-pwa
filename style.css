@@ -253,6 +253,50 @@ h1 {
     padding: 8px 16px;
 }
 
+/* ---------- Best times (menu) ---------- */
+
+.best-times {
+    margin: 32px auto 0;
+    width: 100%;
+    max-width: 300px;
+}
+
+.best-title {
+    margin: 0 0 10px;
+    font-size: 0.8rem;
+    font-weight: 300;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.best-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 0;
+    padding: 12px 0;
+    border: 1px solid var(--line-soft);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.best-item + .best-item {
+    border-left: 1px solid var(--line-soft);
+}
+
+.best-item dt {
+    font-size: 0.75rem;
+    color: var(--text-soft);
+}
+
+.best-item dd {
+    margin: 4px 0 0;
+    font-size: 1.15rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+
 .icon-btn {
     display: inline-flex;
     align-items: center;
@@ -306,12 +350,27 @@ h1 {
     justify-self: end;
 }
 
+/* Difficulty with the timer under it. The bar sits inside the container's safe-area padding, so both stay clear
+   of the notch / status bar. */
+.game-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.15;
+}
+
 .game-difficulty {
-    font-size: 0.8rem;
+    font-size: 0.72rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--text-muted);
-    padding-right: 4px;
+}
+
+.game-timer {
+    font-size: 1.15rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums; /* digits keep their width, so the time doesn't jiggle as it counts */
+    color: var(--text);
 }
 
 .status {
@@ -638,7 +697,27 @@ h1 {
 
 .win-detail {
     color: var(--text-soft);
-    margin-bottom: 8px;
+}
+
+.win-time {
+    font-size: 1.5rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-strong);
+}
+
+.win-time.best::after {
+    content: "New best time!";
+    display: block;
+    margin-top: 2px;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--success);
+}
+
+.win-card .btn:first-of-type {
+    margin-top: 8px;
 }
 
 /* ---------- Confirm dialog (bottom sheet on phones) ---------- */
@@ -693,10 +772,13 @@ h1 {
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 12px 0 20px;
-    margin-bottom: 12px;
+    padding: 14px 0;
     border-bottom: 1px solid var(--line-soft);
     cursor: pointer;
+}
+
+.setting-row:last-of-type {
+    margin-bottom: 20px;
 }
 
 .setting-text {

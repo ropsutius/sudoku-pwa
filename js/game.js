@@ -11,6 +11,7 @@
 //   selected:   number | null       – selected cell index (givens can be selected, not edited)
 //   notesMode:  boolean
 //   won:        boolean             – board is complete and valid; further edits are ignored
+//   elapsed:    number              – milliseconds played so far (kept up to date by main.js's clock)
 // }
 
 export const CELL_COUNT = 81;
@@ -57,7 +58,8 @@ export function createGame({ puzzle, solution, difficulty = "medium" }) {
         history: [],
         selected: null,
         notesMode: false,
-        won: false
+        won: false,
+        elapsed: 0
     };
 }
 
