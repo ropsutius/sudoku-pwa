@@ -39,7 +39,9 @@ for (const difficulty of Object.keys(CLUE_TARGETS)) {
             const s = parseGrid(solution);
 
             assert.ok(isValidGrid(s, true), "solution is a valid complete grid");
-            p.forEach((v, i) => { if (v) assert.equal(v, s[i], "givens match the solution"); });
+            p.forEach((v, i) => {
+                if (v) assert.equal(v, s[i], "givens match the solution");
+            });
             assert.equal(countSolutions(p, 2).count, 1, "exactly one solution");
 
             const clues = p.filter(v => v !== 0).length;

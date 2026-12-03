@@ -141,9 +141,7 @@ export function remainingCount(state, digit) {
 /** Number-pad digit on the selected cell, honouring notes mode. Digits with all nine placed are disabled. */
 export function enterDigit(state, digit) {
     if (state.selected === null || remainingCount(state, digit) === 0) return state;
-    return state.notesMode
-        ? toggleNote(state, state.selected, digit)
-        : setValue(state, state.selected, digit);
+    return state.notesMode ? toggleNote(state, state.selected, digit) : setValue(state, state.selected, digit);
 }
 
 export function clearSelected(state) {

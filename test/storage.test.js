@@ -77,9 +77,15 @@ test("a won game is not offered for loading", () => {
 
 test("storage failures never throw", () => {
     const broken = {
-        getItem() { throw new Error("blocked"); },
-        setItem() { throw new Error("quota"); },
-        removeItem() { throw new Error("blocked"); }
+        getItem() {
+            throw new Error("blocked");
+        },
+        setItem() {
+            throw new Error("quota");
+        },
+        removeItem() {
+            throw new Error("blocked");
+        }
     };
     assert.doesNotThrow(() => saveGame(playedGame(), broken));
     assert.equal(loadGame(broken), null);

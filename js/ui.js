@@ -99,9 +99,9 @@ function keyToAction(event) {
 }
 
 const isGameActive = () =>
-    !elements.gameScreen.classList.contains("hidden")
-    && elements.winOverlay.classList.contains("hidden")
-    && elements.confirmDialog.classList.contains("hidden");
+    !elements.gameScreen.classList.contains("hidden") &&
+    elements.winOverlay.classList.contains("hidden") &&
+    elements.confirmDialog.classList.contains("hidden");
 
 /**
  * Wire up DOM events. Handlers receive plain values, never DOM nodes:
@@ -166,8 +166,12 @@ export function confirm(message, { okLabel = "OK", cancelLabel = "Cancel" } = {}
         };
         const onOk = () => close(true);
         const onCancel = () => close(false);
-        const onBackdrop = event => { if (event.target === confirmDialog) close(false); };
-        const onKey = event => { if (event.key === "Escape") close(false); };
+        const onBackdrop = event => {
+            if (event.target === confirmDialog) close(false);
+        };
+        const onKey = event => {
+            if (event.key === "Escape") close(false);
+        };
 
         confirmOkBtn.addEventListener("click", onOk);
         confirmCancelBtn.addEventListener("click", onCancel);
@@ -246,7 +250,11 @@ export function render(state) {
     });
 
     // Keep keyboard focus on the selected cell when the selection moves via arrow keys.
-    if (sel !== null && document.activeElement?.classList.contains("cell") && document.activeElement !== cells[sel].el) {
+    if (
+        sel !== null &&
+        document.activeElement?.classList.contains("cell") &&
+        document.activeElement !== cells[sel].el
+    ) {
         cells[sel].el.focus();
     }
 
