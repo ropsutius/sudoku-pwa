@@ -1,116 +1,136 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta
+            name="description"
+            content="Play Sudoku in your browser – easy, medium and hard puzzles, with notes and undo."
+        />
+        <meta name="theme-color" content="#0f1421" />
+        <!-- Installed (home screen) app on iOS: full screen, dark translucent status bar, short title -->
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="Sudoku" />
+        <meta name="format-detection" content="telephone=no" />
+        <title>Sudoku PWA</title>
+        <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+        <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+        <link rel="stylesheet" href="style.css" />
+        <link rel="manifest" href="manifest.json" />
+    </head>
 
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Play Sudoku in your browser – easy, medium and hard puzzles, with notes and undo." />
-    <meta name="theme-color" content="#0f1421" />
-    <!-- Installed (home screen) app on iOS: full screen, dark translucent status bar, short title -->
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Sudoku" />
-    <meta name="format-detection" content="telephone=no" />
-    <title>Sudoku PWA</title>
-    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-    <link rel="stylesheet" href="style.css">
-    <link rel="manifest" href="manifest.json">
-</head>
-
-<body>
-    <div class="container">
-        <div class="main-menu" id="mainMenu">
-            <h1>Sudoku</h1>
-            <div class="difficulty-label">Select Difficulty</div>
-            <div class="menu-controls">
-                <select id="difficulty" class="difficulty-select">
-                    <option value="easy">Easy</option>
-                    <option value="medium" selected>Medium</option>
-                    <option value="hard">Hard</option>
-                </select>
-                <div class="menu-buttons">
-                    <button id="continueBtn" type="button" class="btn btn-secondary hidden">Continue</button>
-                    <button id="startBtn" type="button" class="btn btn-primary">New Game</button>
-                </div>
-            </div>
-        </div>
-
-        <div id="gameScreen" class="hidden">
-            <div class="game-bar">
-                <button id="menuBtn" type="button" class="link-btn">‹ Menu</button>
-                <span id="difficultyLabel" class="game-difficulty"></span>
-            </div>
-            <div id="status" class="status hidden" role="status" aria-live="polite"></div>
-            <div class="board">
-                <div id="grid"></div>
-                <div id="winOverlay" class="win-overlay hidden" role="dialog" aria-labelledby="winTitle">
-                    <div class="win-card">
-                        <div id="winTitle" class="win-title">Solved!</div>
-                        <div id="winDetail" class="win-detail"></div>
-                        <button id="winNewGameBtn" type="button" class="btn btn-primary">New Game</button>
-                        <button id="winMenuBtn" type="button" class="btn btn-secondary">Menu</button>
+    <body>
+        <div class="container">
+            <div class="main-menu" id="mainMenu">
+                <h1>Sudoku</h1>
+                <div class="difficulty-label">Select Difficulty</div>
+                <div class="menu-controls">
+                    <select id="difficulty" class="difficulty-select">
+                        <option value="easy">Easy</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="hard">Hard</option>
+                    </select>
+                    <div class="menu-buttons">
+                        <button id="continueBtn" type="button" class="btn btn-secondary hidden">Continue</button>
+                        <button id="startBtn" type="button" class="btn btn-primary">New Game</button>
                     </div>
                 </div>
             </div>
-            <div id="numberPad" class="number-pad">
-                <button id="undoBtn" type="button" class="pad-btn function undo" data-value="undo">
-                    <img src="icons/undo.png" alt="" class="btn-icon">
-                    Undo
-                </button>
-                <button id="clearBtn" type="button" class="pad-btn function" data-value="">
-                    <img src="icons/eraser.png" alt="" class="btn-icon">
-                    Clear
-                </button>
-                <button id="notesBtn" type="button" class="pad-btn function" data-value="notes">
-                    <img src="icons/edit.png" alt="" class="btn-icon">
-                    Notes
-                </button>
-                <button class="pad-btn" data-value="1">1</button>
-                <button class="pad-btn" data-value="2">2</button>
-                <button class="pad-btn" data-value="3">3</button>
-                <button class="pad-btn" data-value="4">4</button>
-                <button class="pad-btn" data-value="5">5</button>
-                <button class="pad-btn" data-value="6">6</button>
-                <button class="pad-btn" data-value="7">7</button>
-                <button class="pad-btn" data-value="8">8</button>
-                <button class="pad-btn" data-value="9">9</button>
+
+            <div id="gameScreen" class="hidden">
+                <div class="game-bar">
+                    <button id="menuBtn" type="button" class="link-btn">‹ Menu</button>
+                    <span id="difficultyLabel" class="game-difficulty"></span>
+                </div>
+                <div id="status" class="status hidden" role="status" aria-live="polite"></div>
+                <div class="board">
+                    <div id="grid"></div>
+                    <div id="winOverlay" class="win-overlay hidden" role="dialog" aria-labelledby="winTitle">
+                        <div class="win-card">
+                            <div id="winTitle" class="win-title">Solved!</div>
+                            <div id="winDetail" class="win-detail"></div>
+                            <button id="winNewGameBtn" type="button" class="btn btn-primary">New Game</button>
+                            <button id="winMenuBtn" type="button" class="btn btn-secondary">Menu</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="numberPad" class="number-pad">
+                    <button id="undoBtn" type="button" class="pad-btn function undo" data-value="undo">
+                        <img src="icons/undo.png" alt="" class="btn-icon" />
+                        Undo
+                    </button>
+                    <button id="clearBtn" type="button" class="pad-btn function" data-value="">
+                        <img src="icons/eraser.png" alt="" class="btn-icon" />
+                        Clear
+                    </button>
+                    <button id="notesBtn" type="button" class="pad-btn function" data-value="notes">
+                        <img src="icons/edit.png" alt="" class="btn-icon" />
+                        Notes
+                    </button>
+                    <button class="pad-btn" data-value="1">1</button>
+                    <button class="pad-btn" data-value="2">2</button>
+                    <button class="pad-btn" data-value="3">3</button>
+                    <button class="pad-btn" data-value="4">4</button>
+                    <button class="pad-btn" data-value="5">5</button>
+                    <button class="pad-btn" data-value="6">6</button>
+                    <button class="pad-btn" data-value="7">7</button>
+                    <button class="pad-btn" data-value="8">8</button>
+                    <button class="pad-btn" data-value="9">9</button>
+                </div>
             </div>
         </div>
-    </div>
 
-    <div id="confirmDialog" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirmMessage">
-        <div class="modal-card">
-            <p id="confirmMessage" class="modal-message"></p>
-            <div class="modal-actions">
-                <button id="confirmCancelBtn" type="button" class="btn btn-secondary">Cancel</button>
-                <button id="confirmOkBtn" type="button" class="btn btn-primary">OK</button>
+        <div
+            id="confirmDialog"
+            class="modal hidden"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="confirmMessage"
+        >
+            <div class="modal-card">
+                <p id="confirmMessage" class="modal-message"></p>
+                <div class="modal-actions">
+                    <button id="confirmCancelBtn" type="button" class="btn btn-secondary">Cancel</button>
+                    <button id="confirmOkBtn" type="button" class="btn btn-primary">OK</button>
+                </div>
             </div>
         </div>
-    </div>
 
-    <!-- Shown by CSS only on phones held in landscape (the layout is portrait-only). -->
-    <div class="rotate-notice">
-        <svg class="rotate-icon" viewBox="0 0 64 64" aria-hidden="true">
-            <rect x="20" y="6" width="24" height="42" rx="4" fill="none" stroke="currentColor" stroke-width="3" />
-            <line x1="28" y1="42" x2="36" y2="42" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
-            <path d="M50 30 a18 18 0 0 1 -12 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
-            <path d="M36 51 l2 5 l5 -2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        <p class="rotate-text">Turn your phone upright to play</p>
-        <p class="rotate-subtext">Your game is saved.</p>
-    </div>
+        <!-- Shown by CSS only on phones held in landscape (the layout is portrait-only). -->
+        <div class="rotate-notice">
+            <svg class="rotate-icon" viewBox="0 0 64 64" aria-hidden="true">
+                <rect x="20" y="6" width="24" height="42" rx="4" fill="none" stroke="currentColor" stroke-width="3" />
+                <line x1="28" y1="42" x2="36" y2="42" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+                <path
+                    d="M50 30 a18 18 0 0 1 -12 26"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                />
+                <path
+                    d="M36 51 l2 5 l5 -2"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+            </svg>
+            <p class="rotate-text">Turn your phone upright to play</p>
+            <p class="rotate-subtext">Your game is saved.</p>
+        </div>
 
-    <div id="updateToast" class="toast hidden" role="status">
-        <span>A new version is available.</span>
-        <span class="toast-actions">
-            <button id="updateReloadBtn" type="button" class="link-btn">Reload</button>
-            <button id="updateDismissBtn" type="button" class="link-btn toast-close" aria-label="Dismiss">×</button>
-        </span>
-    </div>
+        <div id="updateToast" class="toast hidden" role="status">
+            <span>A new version is available.</span>
+            <span class="toast-actions">
+                <button id="updateReloadBtn" type="button" class="link-btn">Reload</button>
+                <button id="updateDismissBtn" type="button" class="link-btn toast-close" aria-label="Dismiss">×</button>
+            </span>
+        </div>
 
-    <script type="module" src="js/main.js"></script>
-</body>
-
+        <script type="module" src="js/main.js"></script>
+    </body>
 </html>

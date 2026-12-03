@@ -4,8 +4,8 @@ import * as game from "../js/game.js";
 
 const PUZZLE = "090086375250400018087001000500020640069500207820009000038002094015094020000065031";
 const SOLUTION = "491286375256437918387951462573128649169543287824679153638712594715394826942865731";
-const EMPTY_CELL = 0;  // index 0 is empty in PUZZLE
-const GIVEN_CELL = 1;  // index 1 is a given (9)
+const EMPTY_CELL = 0; // index 0 is empty in PUZZLE
+const GIVEN_CELL = 1; // index 1 is a given (9)
 
 const newGame = () => game.createGame({ puzzle: PUZZLE, solution: SOLUTION, difficulty: "easy" });
 
@@ -53,7 +53,10 @@ test("findConflicts marks every cell in a clash", () => {
     const values = game.parseGrid(PUZZLE);
     assert.equal(game.findConflicts(values).size, 0);
     values[0] = 9; // index 1 already holds 9 in the same row
-    assert.deepEqual([...game.findConflicts(values)].sort((a, b) => a - b), [0, 1]);
+    assert.deepEqual(
+        [...game.findConflicts(values)].sort((a, b) => a - b),
+        [0, 1]
+    );
 });
 
 test("completing the board wins the game and locks it", () => {

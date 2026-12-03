@@ -21,12 +21,18 @@ const gameInProgress = () => state !== null && !state.won;
 function dispatch(action) {
     if (!state || loading) return;
     switch (action.type) {
-        case "select": return update(game.selectCell(state, action.index));
-        case "move": return update(game.moveSelection(state, action.dRow, action.dCol));
-        case "digit": return update(game.enterDigit(state, action.digit));
-        case "clear": return update(game.clearSelected(state));
-        case "undo": return update(game.undo(state));
-        case "notes": return update(game.toggleNotesMode(state));
+        case "select":
+            return update(game.selectCell(state, action.index));
+        case "move":
+            return update(game.moveSelection(state, action.dRow, action.dCol));
+        case "digit":
+            return update(game.enterDigit(state, action.digit));
+        case "clear":
+            return update(game.clearSelected(state));
+        case "undo":
+            return update(game.undo(state));
+        case "notes":
+            return update(game.toggleNotesMode(state));
     }
 }
 
@@ -42,9 +48,10 @@ async function startGame(difficulty) {
 
     update(game.createGame({ puzzle, solution, difficulty }));
     ui.setBoardVisible(true);
-    ui.setStatus(source === "local"
-        ? "Couldn't reach the puzzle service – playing a locally generated puzzle."
-        : "", source === "local" ? "notice" : "");
+    ui.setStatus(
+        source === "local" ? "Couldn't reach the puzzle service – playing a locally generated puzzle." : "",
+        source === "local" ? "notice" : ""
+    );
     ui.setMenuEnabled(true);
     loading = false;
 }
@@ -81,7 +88,8 @@ if ("serviceWorker" in navigator) {
         if (hadController) ui.showUpdateToast(() => window.location.reload());
     });
 
-    navigator.serviceWorker.register("service-worker.js")
+    navigator.serviceWorker
+        .register("service-worker.js")
         .then(registration => {
             // Installed apps can stay open for days – check for updates whenever they come back to the foreground.
             document.addEventListener("visibilitychange", () => {

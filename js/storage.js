@@ -19,8 +19,10 @@ export function serialize(state) {
     });
 }
 
-const isDigitGrid = a => Array.isArray(a) && a.length === CELL_COUNT && a.every(v => Number.isInteger(v) && v >= 0 && v <= 9);
-const isNotesGrid = a => Array.isArray(a) && a.length === CELL_COUNT && a.every(v => Number.isInteger(v) && v >= 0 && v <= 0x3fe);
+const isDigitGrid = a =>
+    Array.isArray(a) && a.length === CELL_COUNT && a.every(v => Number.isInteger(v) && v >= 0 && v <= 9);
+const isNotesGrid = a =>
+    Array.isArray(a) && a.length === CELL_COUNT && a.every(v => Number.isInteger(v) && v >= 0 && v <= 0x3fe);
 const isBoolGrid = a => Array.isArray(a) && a.length === CELL_COUNT && a.every(v => typeof v === "boolean");
 
 /** Rebuild a game state from saved JSON. Returns null for anything missing, outdated or tampered with. */
