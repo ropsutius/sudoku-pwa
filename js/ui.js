@@ -19,7 +19,14 @@ const elements = {
     winOverlay: $("winOverlay"),
     winDetail: $("winDetail"),
     winNewGameBtn: $("winNewGameBtn"),
-    winMenuBtn: $("winMenuBtn")
+    winMenuBtn: $("winMenuBtn"),
+    confirmDialog: $("confirmDialog"),
+    confirmMessage: $("confirmMessage"),
+    confirmOkBtn: $("confirmOkBtn"),
+    confirmCancelBtn: $("confirmCancelBtn"),
+    updateToast: $("updateToast"),
+    updateReloadBtn: $("updateReloadBtn"),
+    updateDismissBtn: $("updateDismissBtn")
 };
 
 const DIFFICULTY_NAMES = { easy: "Easy", medium: "Medium", hard: "Hard" };
@@ -92,7 +99,9 @@ function keyToAction(event) {
 }
 
 const isGameActive = () =>
-    !elements.gameScreen.classList.contains("hidden") && elements.winOverlay.classList.contains("hidden");
+    !elements.gameScreen.classList.contains("hidden")
+    && elements.winOverlay.classList.contains("hidden")
+    && elements.confirmDialog.classList.contains("hidden");
 
 /**
  * Wire up DOM events. Handlers receive plain values, never DOM nodes:
@@ -132,6 +141,46 @@ export function initUI({ onNewGame, onContinue, onMenu, onPlayAgain, onAction })
         event.preventDefault(); // stop arrows scrolling / Backspace navigating
         onAction(action);
     });
+}
+
+/**
+ * In-app replacement for window.confirm (a bottom sheet on phones).
+ * Resolves true for OK, false for Cancel, a tap on the backdrop or Esc.
+ */
+export function confirm(message, { okLabel = "OK", cancelLabel = "Cancel" } = {}) {
+    const { confirmDialog, confirmMessage, confirmOkBtn, confirmCancelBtn } = elements;
+    confirmMessage.textContent = message;
+    confirmOkBtn.textContent = okLabel;
+    confirmCancelBtn.textContent = cancelLabel;
+    confirmDialog.classList.remove("hidden");
+    confirmCancelBtn.focus({ preventScroll: true });
+
+    return new Promise(resolve => {
+        const close = result => {
+            confirmDialog.classList.add("hidden");
+            confirmOkBtn.removeEventListener("click", onOk);
+            confirmCancelBtn.removeEventListener("click", onCancel);
+            confirmDialog.removeEventListener("click", onBackdrop);
+            document.removeEventListener("keydown", onKey);
+            resolve(result);
+        };
+        const onOk = () => close(true);
+        const onCancel = () => close(false);
+        const onBackdrop = event => { if (event.target === confirmDialog) close(false); };
+        const onKey = event => { if (event.key === "Escape") close(false); };
+
+        confirmOkBtn.addEventListener("click", onOk);
+        confirmCancelBtn.addEventListener("click", onCancel);
+        confirmDialog.addEventListener("click", onBackdrop);
+        document.addEventListener("keydown", onKey);
+    });
+}
+
+/** Show the "new version available" toast; onReload runs when the user taps Reload. */
+export function showUpdateToast(onReload) {
+    elements.updateReloadBtn.onclick = onReload;
+    elements.updateDismissBtn.onclick = () => elements.updateToast.classList.add("hidden");
+    elements.updateToast.classList.remove("hidden");
 }
 
 export function getDifficulty() {

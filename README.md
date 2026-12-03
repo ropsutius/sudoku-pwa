@@ -13,7 +13,8 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 - **Win detection** with a completion screen, plus Menu / Continue / New Game flow
 - **Keyboard controls** (see below)
 - **Installable PWA** with an offline-capable app shell (service worker)
-- **Mobile-friendly** layout
+- **Mobile-first** layout: full-width board on phones, large number-pad targets within thumb reach, safe-area aware when installed, no double-tap zoom or pull-to-refresh while playing
+- **In-app confirmation sheet** before discarding a game, and an **update notice** when a new version is deployed
 
 ## Project structure
 | Path | Purpose |
