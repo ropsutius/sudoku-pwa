@@ -1,7 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as game from "../js/game.js";
-import { serialize, deserialize, saveGame, loadGame, clearSavedGame, STORAGE_KEY } from "../js/storage.js";
+import {
+    serialize,
+    deserialize,
+    saveGame,
+    loadGame,
+    clearSavedGame,
+    STORAGE_KEY,
+    loadSettings,
+    saveSettings,
+    SETTINGS_KEY
+} from "../js/storage.js";
 
 const PUZZLE = "090086375250400018087001000500020640069500207820009000038002094015094020000065031";
 const SOLUTION = "491286375256437918387951462573128649169543287824679153638712594715394826942865731";
@@ -91,4 +101,36 @@ test("storage failures never throw", () => {
     assert.equal(loadGame(broken), null);
     assert.doesNotThrow(() => clearSavedGame(broken));
     assert.equal(loadGame(null), null, "no storage available");
+});
+
+test("settings default to vibration on and round-trip through storage", () => {
+    const storage = memoryStorage();
+    assert.deepEqual(loadSettings(storage), { haptics: true });
+    saveSettings({ haptics: false }, storage);
+    assert.deepEqual(loadSettings(storage), { haptics: false });
+});
+
+test("corrupt or blocked settings fall back to the defaults", () => {
+    const storage = memoryStorage();
+    storage.setItem(SETTINGS_KEY, "{not json");
+    assert.deepEqual(loadSettings(storage), { haptics: true });
+    storage.setItem(SETTINGS_KEY, JSON.stringify({ haptics: "yes" }));
+    assert.deepEqual(loadSettings(storage), { haptics: true });
+
+    const blocked = {
+        getItem: () => {
+            throw new Error("blocked");
+        },
+        setItem: () => {
+            throw new Error("blocked");
+        }
+    };
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+        assert.deepEqual(loadSettings(blocked), { haptics: true });
+        assert.doesNotThrow(() => saveSettings({ haptics: false }, blocked));
+    } finally {
+        console.warn = warn;
+    }
 });

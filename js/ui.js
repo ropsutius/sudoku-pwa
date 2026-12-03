@@ -1,4 +1,5 @@
 // DOM layer: builds the board once and re-renders it from game state. Holds no game state itself.
+import * as haptics from "./haptics.js";
 import { CELL_COUNT, rowOf, colOf, hasNote, findConflicts, digitCounts } from "./game.js";
 
 const $ = id => document.getElementById(id);
@@ -26,8 +27,17 @@ const elements = {
     confirmCancelBtn: $("confirmCancelBtn"),
     updateToast: $("updateToast"),
     updateReloadBtn: $("updateReloadBtn"),
-    updateDismissBtn: $("updateDismissBtn")
+    updateDismissBtn: $("updateDismissBtn"),
+    settingsBtn: $("settingsBtn"),
+    gameSettingsBtn: $("gameSettingsBtn"),
+    settingsDialog: $("settingsDialog"),
+    settingsDoneBtn: $("settingsDoneBtn"),
+    hapticsToggle: $("hapticsToggle"),
+    hapticsNote: $("hapticsNote")
 };
+
+/** Elements whose tap gets a haptic tick. Disabled buttons don't fire clicks, so they stay silent. */
+const TAPPABLE = "button, .cell, input[type=checkbox]";
 
 const DIFFICULTY_NAMES = { easy: "Easy", medium: "Medium", hard: "Hard" };
 
@@ -101,7 +111,8 @@ function keyToAction(event) {
 const isGameActive = () =>
     !elements.gameScreen.classList.contains("hidden") &&
     elements.winOverlay.classList.contains("hidden") &&
-    elements.confirmDialog.classList.contains("hidden");
+    elements.confirmDialog.classList.contains("hidden") &&
+    elements.settingsDialog.classList.contains("hidden");
 
 /**
  * Wire up DOM events. Handlers receive plain values, never DOM nodes:
@@ -110,10 +121,43 @@ const isGameActive = () =>
  *   onMenu()         – back to the menu (game bar or win overlay)
  *   onPlayAgain()    – win overlay "New Game"
  *   onAction(action) – a game action: { type: "select" | "move" | "digit" | "clear" | "undo" | "notes", ... }
+ *   onSettings()     – a Settings button
+ *   onSettingsDone() – Done, a tap on the backdrop or Esc in the settings sheet
+ *   onHapticsChange(on) – the Vibration switch
  */
-export function initUI({ onNewGame, onContinue, onMenu, onPlayAgain, onAction }) {
+export function initUI({
+    onNewGame,
+    onContinue,
+    onMenu,
+    onPlayAgain,
+    onAction,
+    onSettings,
+    onSettingsDone,
+    onHapticsChange
+}) {
     buildGrid();
     collectDigitButtons();
+
+    // Every tap gets a short tick. Capture runs before the button's own handler, so a mistake buzz that handler
+    // starts replaces the tick instead of being cut short by it.
+    document.addEventListener(
+        "click",
+        event => {
+            if (event.target instanceof Element && event.target.closest(TAPPABLE)) haptics.tap();
+        },
+        { capture: true }
+    );
+
+    elements.settingsBtn.addEventListener("click", onSettings);
+    elements.gameSettingsBtn.addEventListener("click", onSettings);
+    elements.settingsDoneBtn.addEventListener("click", onSettingsDone);
+    elements.settingsDialog.addEventListener("click", event => {
+        if (event.target === elements.settingsDialog) onSettingsDone();
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && isSettingsOpen()) onSettingsDone();
+    });
+    elements.hapticsToggle.addEventListener("change", () => onHapticsChange(elements.hapticsToggle.checked));
 
     elements.startBtn.addEventListener("click", onNewGame);
     elements.continueBtn.addEventListener("click", onContinue);
@@ -201,6 +245,25 @@ export function showUpdateToast(onReload) {
     elements.updateReloadBtn.onclick = onReload;
     elements.updateDismissBtn.onclick = () => elements.updateToast.classList.add("hidden");
     elements.updateToast.classList.remove("hidden");
+}
+
+export function isSettingsOpen() {
+    return !elements.settingsDialog.classList.contains("hidden");
+}
+
+/** Open the settings sheet showing the current settings. */
+export function showSettings({ haptics: hapticsOn }, { hapticsSupported }) {
+    elements.hapticsToggle.checked = hapticsOn && hapticsSupported;
+    elements.hapticsToggle.disabled = !hapticsSupported;
+    elements.hapticsNote.textContent = hapticsSupported
+        ? "A short buzz on every tap, a long one for a mistake"
+        : "Not available on this device";
+    elements.settingsDialog.classList.remove("hidden");
+    elements.settingsDoneBtn.focus({ preventScroll: true });
+}
+
+export function hideSettings() {
+    elements.settingsDialog.classList.add("hidden");
 }
 
 export function getDifficulty() {

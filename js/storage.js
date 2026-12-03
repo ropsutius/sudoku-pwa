@@ -90,3 +90,29 @@ export function clearSavedGame(storage = getStorage()) {
         // nothing to do
     }
 }
+
+// ---------- Settings ----------
+
+export const SETTINGS_KEY = "sudoku.settings";
+export const DEFAULT_SETTINGS = Object.freeze({ haptics: true });
+
+/** The saved settings, with defaults for anything missing or invalid. Never throws. */
+export function loadSettings(storage = getStorage()) {
+    let data = null;
+    try {
+        data = JSON.parse(storage?.getItem(SETTINGS_KEY) ?? "null");
+    } catch {
+        // corrupt or unreadable – fall back to the defaults
+    }
+    return {
+        haptics: typeof data?.haptics === "boolean" ? data.haptics : DEFAULT_SETTINGS.haptics
+    };
+}
+
+export function saveSettings(settings, storage = getStorage()) {
+    try {
+        storage?.setItem(SETTINGS_KEY, JSON.stringify({ haptics: Boolean(settings.haptics) }));
+    } catch (err) {
+        console.warn("Could not save settings:", err);
+    }
+}
