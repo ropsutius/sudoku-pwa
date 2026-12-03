@@ -139,6 +139,7 @@ h1 {
 }
 
 .difficulty-label {
+    display: block;
     font-size: 0.95rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;

@@ -28,7 +28,7 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 | `js/api.js`               | Loads a puzzle from the service, falls back to the generator               |
 | `js/ui.js`                | DOM layer – builds the board once and renders it from state                |
 | `js/storage.js`           | Saves/restores the game in progress via `localStorage` (validated on load) |
-| `test/`                   | Unit tests for `game.js`, `generator.js` and `storage.js` (`npm test`)     |
+| `test/`                   | Unit tests for the game logic, generator, storage and API function         |
 | `api/puzzle.js`           | Vercel serverless function that calls the puzzle API with the secret key   |
 | `service-worker.js`       | Caches the app shell; bump `CACHE_VERSION` when shell files change         |
 | `manifest.json`, `icons/` | PWA metadata and icons                                                     |
@@ -43,11 +43,40 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 
 ### Local development
 
+Requires **Node 22.13+** (see `engines` in `package.json`). Run `npm ci` once to install the dev tools.
+
 - **Full stack:** copy `.env.example` to `.env`, fill in `SUDOKU_API_KEY`, then run `npx vercel dev`.
 - **Frontend only:** `python -m http.server 8123` and open http://localhost:8123. Without the API function the game generates puzzles locally. (ES modules need a server – opening `index.html` as a file won't work.)
-- **Tests:** `npm test` (Node 18+, no dependencies).
 
 `test.http` (VS Code REST Client) reads the key from `.env`, which is git-ignored. Never commit API keys.
+
+### Checks
+
+| Command                | What it does                             |
+| ---------------------- | ---------------------------------------- |
+| `npm test`             | Unit tests (Node's built-in test runner) |
+| `npm run lint`         | ESLint                                   |
+| `npm run format`       | Format everything with Prettier          |
+| `npm run format:check` | Fail if anything isn't formatted         |
+| `npm run check`        | All of the above checks – the same as CI |
+
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, the format check and the tests on every pull request and on
+pushes to `main`.
+
+### Protecting the puzzle API
+
+`api/puzzle.js` only accepts `GET` and rejects browser requests coming from other websites, but scripts can still
+call it directly and use up the upstream API quota. Add a rate limit in Vercel (available on the Hobby plan):
+
+1. Vercel dashboard → the project → **Firewall** → **Configure** → **New Rule**.
+2. **If** _Request Path_ _starts with_ `/api/puzzle`.
+3. **Then** _Rate Limit_: fixed window, **20 requests per 60 seconds**, keyed by **IP address**, action **Deny**
+   (responds with 429).
+4. **Review Changes** → **Publish**.
+
+Menu names can change – see Vercel's [WAF rate limiting docs](https://vercel.com/docs/vercel-waf/rate-limiting) if
+they don't match. A player starts at most a few games a minute, so the limit never affects normal play; when it does trigger, the game
+falls back to a locally generated puzzle.
 
 ## Keyboard controls
 
@@ -60,6 +89,8 @@ A responsive, installable Sudoku game built with vanilla HTML, CSS and JavaScrip
 | Ctrl/⌘ + Z             | Undo                                     |
 | Esc                    | Deselect                                 |
 
-## TODO
+## Ideas for later
 
-Accessibility pass, CSS cleanup, timer / mistake counter / hints, CI and linting.
+- Timer, mistake counter, hints, haptic feedback, long-press to enter a note, light theme
+- Screen-reader labels for the board (VoiceOver / TalkBack)
+- Keyboard and desktop polish: roving focus in the grid, focus handling in dialogs, wider layout
