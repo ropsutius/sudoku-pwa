@@ -12,10 +12,11 @@
     font-display: swap;
 }
 
+/* Variable font: one file covers every weight from Light (300) to Bold (700). Licence: fonts/Quicksand-OFL.txt */
 @font-face {
     font-family: "Quicksand";
-    src: url("fonts/Quicksand-Light.ttf") format("truetype");
-    font-weight: normal;
+    src: url("fonts/Quicksand-Variable.ttf") format("truetype");
+    font-weight: 300 700;
     font-style: normal;
     font-display: swap;
 }
@@ -82,6 +83,7 @@ html {
 
 body {
     font-family: var(--font-body);
+    font-weight: 300; /* the app's light look; buttons and the picker inherit it below */
     margin: 0;
     background: radial-gradient(circle at top, var(--bg-top) 0%, var(--bg) 55%, var(--bg-deep) 100%);
     color: var(--text);
@@ -95,6 +97,11 @@ body {
 
 button {
     -webkit-tap-highlight-color: transparent;
+}
+
+button,
+select {
+    font-weight: inherit;
 }
 
 /* Mouse/touch focus shows no ring; keyboard focus (focus-visible) gets a clear outline. */
@@ -373,6 +380,8 @@ h1 {
     position: relative;
     width: 100%;
     max-width: var(--board-max);
+    /* Lets the numbers inside size themselves from the board's width (cqw), not the screen's. */
+    container-type: inline-size;
 }
 
 @supports (width: 1cqmin) {
@@ -457,15 +466,16 @@ h1 {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    /* Scales with the screen: ~23px on a 375px phone, capped at 26px. */
-    font-size: clamp(18px, 6.2vw, 26px);
+    font-size: clamp(20px, 7vw, 30px); /* fallback without container queries */
+    /* About three quarters of a cell (a cell is 1/9 of the board, ~11cqw), whatever size the board is. */
+    font-size: 8.4cqw;
+    font-weight: 400; /* Regular: a step heavier than the Light pad and pencil marks */
     color: var(--entry);
     pointer-events: none;
 }
 
-/* Givens: brighter and in the rounder display font, so they stand apart from player entries. */
+/* Givens: white on a darker cell, so they stand apart from the blue player entries. */
 .cell.fixed .main-value {
-    font-family: var(--font-display);
     color: var(--text-strong);
 }
 
@@ -480,8 +490,9 @@ h1 {
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: repeat(3, 1fr);
     padding: 1px;
-    /* ~11px on a 375px phone so pencil marks stay readable. */
-    font-size: clamp(9px, 2.9vw, 12px);
+    font-size: clamp(9px, 2.9vw, 12px); /* fallback without container queries */
+    /* Each pencil mark gets a third of a cell; ~12px on a typical phone. */
+    font-size: max(9px, 3.1cqw);
     line-height: 1;
     color: rgba(255, 255, 255, 0.72);
     pointer-events: none;
@@ -509,7 +520,8 @@ h1 {
     /* Sits at the bottom of the screen, within thumb reach. */
     margin: 0 auto;
     flex-shrink: 0;
-    padding: 6px 2px;
+    padding: 2px 0;
+    container-type: inline-size;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid var(--line-soft);
     border-radius: 18px;
@@ -521,9 +533,12 @@ h1 {
 .pad-btn {
     font-family: var(--font-body);
     /* Digit buttons touch edge to edge, so each column is one big tap target. */
-    font-size: clamp(26px, 8vw, 32px);
+    font-size: clamp(30px, 9.5vw, 40px); /* fallback without container queries */
+    /* ~47px on a typical phone: most of the button's 1/9 of the pad width. */
+    font-size: min(12cqw, 52px);
+    line-height: 1;
     color: #f2f5ff;
-    min-height: 56px;
+    min-height: 72px;
     padding: 0;
     border: none;
     border-radius: 12px;
@@ -552,8 +567,8 @@ h1 {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    min-height: 52px;
+    gap: 3px;
+    min-height: 46px;
     font-size: 11px;
     letter-spacing: 0.5px;
     text-transform: uppercase;
@@ -573,7 +588,6 @@ h1 {
 /* Digits typed in notes mode become pencil marks – tint the pad so the mode is obvious. */
 .number-pad:has(.pad-btn.function.active) .pad-btn:not(.function) {
     color: var(--accent-light);
-    font-size: clamp(20px, 6vw, 24px);
 }
 
 .pad-btn .btn-icon {
